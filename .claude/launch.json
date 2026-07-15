@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "deneb-studio",
+      "runtimeExecutable": "powershell.exe",
+      "runtimeArgs": ["-NoProfile", "-File", "serve.ps1"],
+      "port": 8090
+    },
+    {
+      "name": "animation-studio",
+      "runtimeExecutable": "powershell.exe",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "../AnimationStudio/serve.ps1"],
+      "port": 8091
+    }
+  ]
+}

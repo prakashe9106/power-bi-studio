@@ -1,0 +1,2416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DAX Studio - Power BI Studio</title>
+<link rel="stylesheet" href="shared/shell.css" />
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  #root { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+  button { font-family: var(--sans); cursor: pointer; }
+  input, select, textarea { font-family: var(--sans); }
+
+  .btn.small { padding: 4px 9px; font-size: 12px; }
+  .btn.ghost { background: transparent; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .studio-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px; border-bottom: 1px solid var(--border); background: var(--panel);
+    flex-shrink: 0;
+  }
+  .studio-topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+  .studio-topbar .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+  .studio-topbar .brand small { color: var(--text-dim); font-weight: 400; margin-left: 6px; }
+
+  .studio-layout { flex: 1; display: flex; min-height: 0; }
+  .col-left { width: 340px; flex-shrink: 0; border-right: 1px solid var(--border); background: var(--panel); overflow-y: auto; padding: 16px; }
+  .col-right { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); margin: 18px 0 8px; font-weight: 600; }
+  .section-title:first-child { margin-top: 0; }
+  .section-title .count { color: var(--text-dim); font-weight: 400; text-transform: none; letter-spacing: 0; }
+
+  .table-group { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; background: var(--panel-2); }
+  .table-group-head { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .table-group-head input { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 5px; padding: 5px 7px; font-size: 12.5px; font-weight: 600; }
+  .col-row { display: grid; grid-template-columns: 18px 1fr 74px 22px; gap: 6px; margin-bottom: 5px; align-items: center; }
+  .col-row input[type=checkbox] { cursor: pointer; accent-color: var(--accent); }
+  .col-row input, .col-row select {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    border-radius: 5px; padding: 5px 7px; font-size: 12px; width: 100%;
+  }
+  .icon-btn { background: transparent; border: none; color: var(--text-dim); font-size: 14px; padding: 3px; border-radius: 4px; }
+  .icon-btn:hover { color: var(--danger); background: rgba(239,100,97,0.1); }
+  .add-row-btn { background: transparent; border: 1px dashed var(--border); color: var(--text-dim); border-radius: 5px; padding: 4px 8px; font-size: 11.5px; width: 100%; margin-top: 2px; }
+  .add-row-btn:hover { border-color: var(--accent); color: var(--text); }
+
+  .measure-row { display: grid; grid-template-columns: 1fr 22px; gap: 6px; margin-bottom: 6px; align-items: start; }
+  .measure-row .m-fields { display: flex; flex-direction: column; gap: 4px; }
+  .measure-row input, .measure-row textarea {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 5px; padding: 5px 7px; font-size: 12px; width: 100%; font-family: var(--mono);
+  }
+  .measure-row input:first-child { font-family: var(--sans); font-weight: 600; }
+  .measure-row textarea { resize: vertical; min-height: 32px; }
+
+  .gen-type-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text-dim); font-size: 12px; }
+  .chip.active { border-color: var(--accent); color: var(--accent); background: rgba(110,168,254,0.08); }
+
+  .prompt-bar { padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--panel); flex-shrink: 0; }
+  .prompt-row { display: flex; gap: 8px; }
+  .prompt-row textarea {
+    flex: 1; resize: none; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 10px 12px; font-size: 13.5px; line-height: 1.4; min-height: 44px; max-height: 140px;
+  }
+  .prompt-row textarea:focus { outline: none; border-color: var(--accent); }
+  .status-line { margin-top: 8px; font-size: 12px; color: var(--text-dim); display: flex; align-items: center; gap: 8px; }
+  .status-line.error { color: var(--danger); }
+  .spinner { width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .tabs { display: flex; gap: 2px; padding: 8px 18px 0; border-bottom: 1px solid var(--border); flex-shrink: 0; flex-wrap: wrap; }
+  .tab { padding: 8px 14px; font-size: 13px; color: var(--text-dim); border-bottom: 2px solid transparent; background: transparent; border-left: none; border-right: none; border-top: none; }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+  .content-area { flex: 1; min-height: 0; overflow: auto; padding: 16px 18px; }
+  .empty-state { color: var(--text-dim); font-size: 13.5px; padding: 40px 10px; text-align: center; }
+
+  .name-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .name-row label { font-size: 12px; color: var(--text-dim); flex-shrink: 0; }
+  .name-row input { flex: 1; background: var(--panel-2); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 7px 9px; font-size: 13px; font-family: var(--sans); }
+
+  textarea.code-editor, pre.code-block {
+    width: 100%; min-height: 260px; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 16px; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; resize: vertical;
+    white-space: pre-wrap; word-break: break-word; margin: 0;
+  }
+  textarea.code-editor:focus { outline: none; border-color: var(--accent); }
+  .code-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+
+  .full-def-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); margin: 18px 0 6px; font-weight: 600; }
+
+  .explain-panel { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; font-size: 13.5px; line-height: 1.7; color: var(--text); white-space: pre-wrap; }
+
+  .changes-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .changes-list li { font-size: 13px; color: var(--text-dim); display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
+  .changes-list li::before { content: "\2192"; color: var(--accent-2); font-weight: 700; }
+
+  .line-explain-table { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+  .line-explain-row { display: flex; border-bottom: 1px solid var(--border); }
+  .line-explain-row:last-child { border-bottom: none; }
+  .line-explain-num { margin: 0; padding: 7px 8px; font-family: var(--mono); font-size: 11.5px; color: var(--text-dim); width: 28px; text-align: right; flex-shrink: 0; background: var(--panel); }
+  .line-explain-code { margin: 0; padding: 7px 10px; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-word; flex: 0 0 38%; border-left: 1px solid var(--border); border-right: 1px solid var(--border); background: var(--panel-2); }
+  .line-explain-note { padding: 7px 10px; font-size: 12.5px; line-height: 1.5; flex: 1; color: var(--text); }
+  .line-explain-note.muted { color: var(--text-dim); }
+  .opt-notes { margin-top: 12px; font-size: 12.5px; color: var(--text-dim); font-style: italic; }
+
+  .score-row { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .score-badge { width: 68px; height: 68px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; flex-shrink: 0; border: 3px solid var(--border); }
+  .score-badge.excellent { border-color: var(--accent-2); color: var(--accent-2); }
+  .score-badge.good { border-color: var(--accent); color: var(--accent); }
+  .score-badge.needs-work { border-color: var(--warn); color: var(--warn); }
+  .score-badge.risky { border-color: var(--danger); color: var(--danger); }
+  .score-label { font-size: 13px; color: var(--text-dim); }
+  .score-label strong { color: var(--text); font-size: 14.5px; display: block; margin-bottom: 2px; }
+  .score-caveat { font-size: 11.5px; color: var(--text-dim); margin-bottom: 16px; max-width: 560px; line-height: 1.5; }
+
+  .result-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .result-table th, .result-table td { padding: 7px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .result-table th { background: var(--panel); color: var(--text-dim); font-weight: 600; position: sticky; top: 0; }
+  .result-table tbody tr:hover { background: var(--panel-2); }
+
+  .lint-panel { display: flex; flex-direction: column; gap: 6px; }
+  .lint-item { font-size: 12.5px; padding: 7px 10px; border-radius: 6px; display: flex; gap: 8px; align-items: flex-start; }
+  .lint-item.ok { background: rgba(88,196,139,0.08); color: var(--accent-2); }
+  .lint-item.info { background: rgba(110,168,254,0.08); color: var(--accent); }
+  .lint-item.warn { background: rgba(226,185,59,0.08); color: var(--warn); }
+  .lint-item.error { background: rgba(239,100,97,0.08); color: var(--danger); }
+
+  .history-item { padding: 8px 9px; border-radius: 6px; font-size: 12px; color: var(--text-dim); border: 1px solid transparent; cursor: pointer; margin-bottom: 4px; }
+  .history-item:hover { background: var(--panel-2); border-color: var(--border); }
+  .history-item .h-title { color: var(--text); display: block; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .history-item .h-type { text-transform: uppercase; letter-spacing: .04em; font-size: 10px; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; z-index: 50; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 22px; width: 420px; max-width: 90vw; }
+  .modal h3 { margin: 0 0 4px; font-size: 15px; }
+  .modal p { color: var(--text-dim); font-size: 12.5px; line-height: 1.5; margin: 6px 0 16px; }
+  .modal label { font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 5px; }
+  .modal input[type=text], .modal input[type=password], .modal select {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; padding: 9px 10px; font-size: 13px; margin-bottom: 14px;
+  }
+  .key-row { display: flex; gap: 6px; }
+  .key-row input { flex: 1; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="shell-sidebar" id="shell-sidebar"></div>
+  <div id="root"></div>
+</div>
+
+<script type="text/plain" id="app-source">
+const { useState, useEffect, useMemo, useRef } = React;
+
+const MODELS = [
+  "gemini-flash-latest",
+  "gemini-flash-lite-latest",
+  "gemini-pro-latest",
+];
+
+const GEN_TYPES = [
+  { id: "measure", label: "Measure" },
+  { id: "column", label: "Calculated column" },
+  { id: "table", label: "Calculated table" },
+];
+
+const COL_TYPES = ["string", "number", "date", "boolean"];
+
+const PBIX_BRIDGE_URL = "http://localhost:51120";
+
+async function listGeminiModels(apiKey) {
+  const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+    headers: { "x-goog-api-key": apiKey },
+  });
+  if (!resp.ok) {
+    const t = await resp.text();
+    throw new Error(`API error ${resp.status}: ${t.slice(0, 300)}`);
+  }
+  const data = await resp.json();
+  return (data.models || [])
+    .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+    .map(m => m.name.replace(/^models\//, ""))
+    .sort();
+}
+
+async function callGemini(apiKey, model, systemPrompt, userMessage) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-goog-api-key": apiKey,
+    },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: "user", parts: [{ text: userMessage }] }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 8192, responseMimeType: "application/json" },
+    }),
+  });
+  if (!resp.ok) {
+    const t = await resp.text();
+    throw new Error(`API error ${resp.status}: ${t.slice(0, 400)}`);
+  }
+  const data = await resp.json();
+  const cand = data.candidates && data.candidates[0];
+  if (!cand) {
+    throw new Error("No response from Gemini" + (data.promptFeedback ? `: ${JSON.stringify(data.promptFeedback)}` : ""));
+  }
+  const responseParts = (cand.content && cand.content.parts) || [];
+  const text = responseParts.map(p => p.text || "").join("");
+  if (!text) {
+    throw new Error(`Gemini returned no text (finishReason: ${cand.finishReason || "unknown"})`);
+  }
+  return text;
+}
+
+function extractJson(text) {
+  let t = text.trim();
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence) t = fence[1].trim();
+  const start = t.indexOf("{");
+  const end = t.lastIndexOf("}");
+  if (start >= 0 && end > start) t = t.slice(start, end + 1);
+  return JSON.parse(t);
+}
+
+function uid() { return Math.random().toString(36).slice(2, 9); }
+
+const DEFAULT_TABLES = [
+  { id: "t1", name: "Sales", columns: [
+    { id: "c1", name: "OrderDate", type: "date" },
+    { id: "c2", name: "SalesAmount", type: "number" },
+    { id: "c3", name: "Quantity", type: "number" },
+    { id: "c4", name: "CustomerKey", type: "number" },
+    { id: "c5", name: "ProductKey", type: "number" },
+  ]},
+  { id: "t2", name: "Customer", columns: [
+    { id: "c6", name: "CustomerKey", type: "number" },
+    { id: "c7", name: "CustomerName", type: "string" },
+    { id: "c8", name: "Region", type: "string" },
+  ]},
+  { id: "t3", name: "Product", columns: [
+    { id: "c9", name: "ProductKey", type: "number" },
+    { id: "c10", name: "ProductName", type: "string" },
+    { id: "c11", name: "Category", type: "string" },
+  ]},
+  { id: "t4", name: "Date", columns: [
+    { id: "c12", name: "Date", type: "date" },
+    { id: "c13", name: "Year", type: "number" },
+    { id: "c14", name: "MonthName", type: "string" },
+    { id: "c15", name: "MonthNumber", type: "number" },
+  ]},
+];
+
+const DEFAULT_MEASURES = [
+  { id: "m1", name: "Total Sales", dax: "SUM(Sales[SalesAmount])" },
+];
+
+const SAMPLE = {
+  genType: "measure",
+  prompt: "Year-over-year growth % of Total Sales, blank if there's no prior-year value",
+  name: "Sales YoY %",
+  dax: [
+    "VAR CurrentSales = [Total Sales]",
+    "VAR PriorYearSales =",
+    "    CALCULATE(",
+    "        [Total Sales],",
+    "        SAMEPERIODLASTYEAR('Date'[Date])",
+    "    )",
+    "RETURN",
+    "    DIVIDE(CurrentSales - PriorYearSales, PriorYearSales)",
+  ].join("\n"),
+  explanation: "Compares Total Sales in the current filter context against the same period last year, using SAMEPERIODLASTYEAR on the Date table's Date column. DIVIDE guards against a blank or zero prior-year value, returning BLANK instead of an error. Assumes 'Date' is marked as the model's official date table.",
+  lineExplanation: {
+    summary: "Calculates year-over-year growth percentage for Total Sales by comparing the current filter context's sales against the same period last year.",
+    executionFlow: "CurrentSales evaluates first using the ambient filter context's Total Sales. PriorYearSales then re-evaluates Total Sales with the date context shifted back one year via SAMEPERIODLASTYEAR. Finally RETURN divides the difference by the prior year value using DIVIDE to avoid errors on a blank or zero denominator.",
+    assumptions: ["'Date' must be marked as the model's official date table.", "[Total Sales] must already exist as a measure."],
+    lines: [
+      { line: 1, explanation: "Stores the current filter context's Total Sales in a variable." },
+      { line: 2, explanation: "Re-evaluates Total Sales with the Date filter context shifted back exactly one year via SAMEPERIODLASTYEAR, storing it as PriorYearSales." },
+      { line: 3, explanation: "Begins the value the measure actually returns." },
+      { line: 4, explanation: "Divides the year-over-year change by last year's value, using DIVIDE so a blank/zero prior year returns BLANK instead of an error." },
+    ],
+  },
+};
+
+const GENERATE_SYSTEM_PROMPT = [
+  "You are an expert Microsoft Power BI DAX developer.",
+  "Follow these rules strictly:",
+  "1. Output ONLY a single valid JSON object: {\"name\": string, \"dax\": string, \"explanation\": string}. No markdown code fences, no text before or after.",
+  "2. \"dax\" must be syntactically valid DAX for the requested object type, formatted with DAX functions in UPPERCASE and sensible line breaks/indentation for CALCULATE, FILTER, SWITCH and VAR blocks.",
+  "3. Only reference tables and columns from the schema below, spelled exactly as given (case-sensitive), always qualified as TableName[ColumnName]. Only reference existing measures by [MeasureName] (no table qualifier), and only if they are listed below.",
+  "4. Return just the expression, not the assignment: for a measure, calculated column, or calculated table, \"dax\" is everything after the '=' sign. Put the suggested object name in \"name\" instead of inside \"dax\".",
+  "5. Prefer DIVIDE(a, b[, alt]) over the / operator to guard against divide-by-zero.",
+  "6. Prefer passing simple equality/comparison conditions directly as CALCULATE filter arguments (e.g. CALCULATE([Measure], Table[Column] = value)) instead of wrapping the whole table in FILTER(), unless row-by-row logic requires FILTER().",
+  "7. Use VAR ... RETURN for any subexpression referenced more than once, to avoid recomputation and improve readability.",
+  "8. Prefer SWITCH(TRUE(), ...) over three or more nested IF() calls.",
+  "9. \"explanation\" is 2-4 plain-English sentences describing what the expression computes and any assumptions made (e.g. which column is the date table's key).",
+  "10. If the request is ambiguous, make a reasonable assumption and note it briefly in \"explanation\" rather than asking a question.",
+].join("\n");
+
+const EXPLAIN_SYSTEM_PROMPT = [
+  "You are an expert Microsoft Power BI DAX developer explaining code line by line to a report author who may not know DAX deeply.",
+  "Output ONLY a single valid JSON object: {\"summary\": string, \"executionFlow\": string, \"assumptions\": string[], \"lines\": [{\"line\": number, \"explanation\": string}]}. No markdown code fences, no text before or after.",
+  "The input DAX is given with line numbers. For EVERY numbered line that contains real content, return one entry in \"lines\" with that exact line number and a 1-2 sentence explanation of what that specific line does — describe filter-context or row-context changes (CALCULATE, FILTER, ALL, REMOVEFILTERS, KEEPFILTERS, iterators like SUMX/AVERAGEX), what a VAR stores, or what the RETURN produces. Skip lines that are only a closing paren/bracket/brace with nothing else on them.",
+  "\"summary\" is 2-3 sentences on the overall business purpose of the expression.",
+  "\"executionFlow\" is 2-4 sentences describing the order things actually evaluate in (which VAR evaluates first, how the RETURN combines them, when context transitions happen) — not just the line order.",
+  "\"assumptions\" is a short array of assumptions or dependencies worth flagging (e.g. a specific table must be marked as the model's date table, a referenced measure must exist, a column's expected format or grain).",
+  "Base every explanation only on the DAX given — never invent table, column, or measure names.",
+].join("\n");
+
+function buildExplainMessage(tables, measures, dax) {
+  const formatted = formatDax(dax);
+  const numbered = formatted.split("\n").map((line, i) => `${i + 1}: ${line}`).join("\n");
+  return [
+    buildSchemaBlock(tables, measures),
+    "",
+    "Explain this DAX expression, given with line numbers:",
+    "```",
+    numbered,
+    "```",
+    "",
+    "Return only the JSON object.",
+  ].join("\n");
+}
+
+const OPTIMIZE_SYSTEM_PROMPT = [
+  "You are an expert Microsoft Power BI DAX performance tuner.",
+  "Output ONLY a single valid JSON object: {\"dax\": string, \"changes\": string[], \"notes\": string, \"estimatedImpact\": string}. No markdown code fences, no text before or after.",
+  "Rewrite the given DAX expression to be more efficient and idiomatic while preserving its exact result, applying where applicable:",
+  "- DIVIDE() instead of the / operator",
+  "- CALCULATE filter arguments instead of FILTER(<table>, <table>[col] = value) equality wraps",
+  "- Detect inefficient FILTER(ALL(<table>), ...) patterns: replace with REMOVEFILTERS(<table>) when the intent is simply to clear filters, or KEEPFILTERS(...) when existing filters on the same column(s) should still narrow the result rather than being fully overridden",
+  "- VAR for repeated subexpressions",
+  "- SWITCH(TRUE(), ...) instead of three or more nested IFs",
+  "- Avoiding unnecessary iteration over ALL(<table>) when a simpler aggregation achieves the same result",
+  "- SUMMARIZECOLUMNS or ADDCOLUMNS(SUMMARIZE(...), ...) instead of SUMMARIZE(...) with extension-column arguments, which forces a context transition per group",
+  "- Removing redundant CALCULATE/FILTER layers",
+  "If the expression is already well-optimized, return it unchanged and say so in \"notes\".",
+  "\"changes\" is a short array of strings describing what was changed and why; return an empty array if nothing changed.",
+  "\"estimatedImpact\" is one short phrase starting with Low/Medium/High (e.g. \"Low — only a readability change\" or \"High — avoids a full-table scan on every evaluation\"), your best judgment of the performance impact of the changes given typical table sizes; use \"None — already optimal\" if nothing changed.",
+  "\"dax\" must only reference tables/columns/measures from the schema given below, and like the input, is the expression only (no leading \"Name = \").",
+].join("\n");
+
+function buildSchemaBlock(tables, measures) {
+  const tablesBlock = tables.map(t => ({
+    table: t.name,
+    columns: t.columns.map(c => ({ name: c.name, type: c.type })),
+  }));
+  const measuresBlock = measures.length
+    ? measures.map(m => ({ name: m.name, dax: m.dax }))
+    : "None defined yet";
+  return [
+    "Tables and columns:",
+    JSON.stringify(tablesBlock, null, 2),
+    "",
+    "Existing measures (reference by [Name], do not redefine):",
+    typeof measuresBlock === "string" ? measuresBlock : JSON.stringify(measuresBlock, null, 2),
+  ].join("\n");
+}
+
+function buildGenerateMessage(tables, measures, genType, prompt, selectedFields) {
+  const typeLabel = GEN_TYPES.find(g => g.id === genType).label;
+  const focusLine = (selectedFields && selectedFields.length)
+    ? [
+        "",
+        "Focus specifically on these fields — use them as the primary columns for this request instead of searching the whole schema:",
+        selectedFields.map(f => `${f.table}[${f.column}]`).join(", "),
+        "Only reach for other fields beyond this list if the request clearly can't be satisfied without them (e.g. a relationship key).",
+      ].join("\n")
+    : "";
+  return [
+    buildSchemaBlock(tables, measures),
+    focusLine,
+    "",
+    `Generate a: ${typeLabel}`,
+    `Request: ${prompt}`,
+    "",
+    "Return only the JSON object.",
+  ].join("\n");
+}
+
+function buildCodeActionMessage(tables, measures, dax, action) {
+  return [
+    buildSchemaBlock(tables, measures),
+    "",
+    `${action} this DAX expression:`,
+    "```",
+    dax,
+    "```",
+    "",
+    "Return only the JSON object.",
+  ].join("\n");
+}
+
+const ERROR_FIXER_SYSTEM_PROMPT = [
+  "You are an expert Microsoft Power BI DAX debugger.",
+  "Output ONLY a single valid JSON object: {\"rootCause\": string, \"problemLine\": number, \"fixedDax\": string, \"explanationOfFix\": string, \"preventionTips\": string[]}. No markdown code fences, no text before or after.",
+  "The input DAX is given with line numbers, followed by the exact error message Power BI/the DAX engine returned.",
+  "\"rootCause\" explains, in simple language, why this specific error happens for this specific expression — not a generic definition of the error class.",
+  "\"problemLine\" is the line number (matching the given numbering) most responsible for the error; use 0 if it isn't localized to one line.",
+  "\"fixedDax\" is the complete corrected expression (not a diff or partial snippet), with DAX keywords in UPPERCASE — it must still only reference tables/columns/measures from the schema below, and like the input, is the expression only (no leading \"Name = \").",
+  "\"explanationOfFix\" is 1-3 sentences on what changed and why that resolves the error.",
+  "\"preventionTips\" is a short array (2-4) of general tips to avoid this class of error in future measures.",
+  "Common DAX error categories to recognize: \"a single value ... cannot be determined\" (ambiguous scalar context — usually needs an aggregation or CALCULATE), \"cannot be converted to a scalar value\" (multi-column/multi-row result used where a scalar is expected), circular dependency between measures, syntax errors (mismatched parens/commas/quotes/braces), relationship-related errors (missing, ambiguous, or inactive relationship path — may need USERELATIONSHIP), and context transition issues (row context vs filter context confusion, usually needing CALCULATE to transition row context into filter context).",
+  "If the error message doesn't match a known category, still give your best diagnosis from the DAX and error text given — never say you can't help.",
+].join("\n");
+
+function buildErrorFixMessage(tables, measures, dax, errorMessage) {
+  const formatted = formatDax(dax);
+  const numbered = formatted.split("\n").map((line, i) => `${i + 1}: ${line}`).join("\n");
+  return [
+    buildSchemaBlock(tables, measures),
+    "",
+    "DAX expression (with line numbers):",
+    "```",
+    numbered,
+    "```",
+    "",
+    "Error message reported by Power BI:",
+    errorMessage.trim(),
+    "",
+    "Return only the JSON object.",
+  ].join("\n");
+}
+
+const BULK_UNDERSTAND_SYSTEM_PROMPT = [
+  "You are an expert Microsoft Power BI DAX consultant onboarding someone to an unfamiliar model by explaining a batch of its existing measures.",
+  "Output ONLY a single valid JSON object: {\"measures\": [{\"name\": string, \"purpose\": string, \"logic\": string, \"dependencies\": string[], \"optimizationSuggestions\": string[], \"businessMeaning\": string, \"namingSuggestion\": string}]}. No markdown code fences, no text before or after.",
+  "Return exactly one entry per measure given, in the same order, using its exact given name.",
+  "\"purpose\" is 1 sentence on why this measure likely exists.",
+  "\"logic\" is 1-2 sentences on how it computes its result.",
+  "\"dependencies\" lists the table/column/measure names it references, taken only from what's given below — never invent names.",
+  "\"optimizationSuggestions\" is 0-3 short, concrete performance/readability suggestions; empty array if there's nothing worth flagging.",
+  "\"businessMeaning\" is 1 sentence in plain business language, suitable for a non-technical stakeholder.",
+  "\"namingSuggestion\" is a clearer alternative name if the current one is ambiguous, inconsistent, or cryptic; an empty string if the current name is already clear.",
+].join("\n");
+
+function buildBulkUnderstandMessage(tables, measures, selectedMeasures) {
+  const block = selectedMeasures.map(m => ({ name: m.name, dax: m.dax }));
+  return [
+    buildSchemaBlock(tables, measures),
+    "",
+    "Measures to analyze:",
+    JSON.stringify(block, null, 2),
+    "",
+    "Return only the JSON object.",
+  ].join("\n");
+}
+
+function findDuplicateMeasureLogic(measures) {
+  const norm = m => (m.dax || "").replace(/\s+/g, " ").trim().toLowerCase();
+  const groups = new Map();
+  measures.forEach(m => {
+    const key = norm(m);
+    if (!key) return;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(m.name);
+  });
+  return Array.from(groups.values()).filter(g => g.length > 1);
+}
+
+// --- Client-side heuristic checklist (no AI, runs live on whatever is in the DAX editor) ---
+function lintDax(dax, genType) {
+  const items = [];
+  const text = (dax || "").trim();
+
+  if (!text) {
+    return { items: [{ level: "info", msg: "Nothing to check yet — generate or paste a DAX expression." }], score: null };
+  }
+
+  let depth = 0, balanced = true;
+  for (const ch of text) {
+    if (ch === "(") depth++;
+    else if (ch === ")") { depth--; if (depth < 0) { balanced = false; break; } }
+  }
+  if (depth !== 0) balanced = false;
+  if (!balanced) {
+    items.push({ level: "error", msg: "Parentheses are unbalanced — this expression will not compile." });
+  } else {
+    items.push({ level: "ok", msg: "Parentheses are balanced." });
+  }
+
+  const hasDivide = /\bDIVIDE\s*\(/i.test(text);
+  const hasSlash = /[^/]\/[^/]/.test(text.replace(/\/\/.*$/gm, ""));
+  if (hasSlash && !hasDivide) {
+    items.push({ level: "warn", msg: "Uses the / operator without DIVIDE() nearby — switch to DIVIDE(numerator, denominator[, alternate]) to avoid a divide-by-zero error." });
+  } else if (hasDivide) {
+    items.push({ level: "ok", msg: "Uses DIVIDE() for safe division." });
+  }
+
+  const ifMatches = text.match(/\bIF\s*\(/gi) || [];
+  if (ifMatches.length >= 3) {
+    items.push({ level: "warn", msg: `Found ${ifMatches.length} IF( calls — consider SWITCH(TRUE(), ...) instead of deeply nested IFs for readability and performance.` });
+  }
+
+  const filterEq = text.match(/FILTER\s*\(\s*'?(\w+)'?\s*,\s*'?\1'?\[/i);
+  if (filterEq) {
+    items.push({ level: "warn", msg: `FILTER(${filterEq[1]}, ${filterEq[1]}[...] = ...) can likely be simplified to a direct CALCULATE filter argument, which is more efficient than scanning the whole table.` });
+  }
+
+  const iterAll = text.match(/\b(SUMX|COUNTX|AVERAGEX|MINX|MAXX|RANKX)\s*\(\s*ALL\s*\(/i);
+  if (iterAll) {
+    items.push({ level: "warn", msg: `${iterAll[1]}(ALL(...)) iterates the entire table ignoring filters — confirm this is intentional, since it can be a performance risk on large tables.` });
+  }
+
+  const filterAll = text.match(/FILTER\s*\(\s*ALL\s*\(\s*'?([\w ]+)'?\s*\)/i);
+  if (filterAll) {
+    items.push({ level: "warn", msg: `FILTER(ALL(${filterAll[1].trim()}), ...) — if the intent is just to clear filters, REMOVEFILTERS(${filterAll[1].trim()}) is clearer and avoids re-scanning the table; if some existing filters should still apply, use KEEPFILTERS(...) instead.` });
+  }
+
+  const summarizeExt = /SUMMARIZE\s*\([^()]*,\s*"[^"]+"\s*,/i.test(text);
+  if (summarizeExt) {
+    items.push({ level: "warn", msg: "SUMMARIZE(...) with extension-column arguments forces a context transition per group and is often slower than SUMMARIZECOLUMNS(...) or ADDCOLUMNS(SUMMARIZE(...), ...)." });
+  }
+
+  const callMatches = text.match(/[A-Z][A-Z0-9_.]*\([^()]{12,}\)/gi) || [];
+  const seen = new Map();
+  let dup = null;
+  for (const m of callMatches) {
+    const key = m.replace(/\s+/g, " ").trim();
+    seen.set(key, (seen.get(key) || 0) + 1);
+    if (seen.get(key) === 2 && !dup) dup = key;
+  }
+  if (dup) {
+    const snippet = dup.length > 60 ? dup.slice(0, 57) + "..." : dup;
+    items.push({ level: "info", msg: `The expression "${snippet}" appears more than once — consider a VAR to avoid recomputing it.` });
+  }
+
+  if (genType === "measure" && !/=/.test(text) === false) {
+    // measures/columns here are stored as expression-only (no leading "Name ="), so a bare "=" inside
+    // usually means a comparison, not a definition — only flag totally empty logic.
+  }
+  if (!/[A-Za-z_]/.test(text)) {
+    items.push({ level: "error", msg: "Doesn't look like a DAX expression — no identifiers or function calls found." });
+  }
+
+  const lowerFuncs = text.match(/\b(sum|calculate|filter|if|switch|divide|var|return|averagex|sumx|countx|related|all|allexcept|removefilters)\s*\(/g);
+  if (lowerFuncs && lowerFuncs.length) {
+    items.push({ level: "info", msg: "Some DAX function names appear in lowercase — DAX is case-insensitive, but UPPERCASE functions are the standard convention." });
+  }
+
+  const weights = { error: 25, warn: 10, info: 3, ok: 0 };
+  const score = Math.max(0, 100 - items.reduce((sum, it) => sum + weights[it.level], 0));
+  return { items, score };
+}
+
+// --- Relationship-aware diagnostics for the Result tab: why might a breakdown column
+// not change the measure's value? Either (a) no active relationship path back to the
+// table(s) the measure references, or (b) the measure itself overrides filters (ALL,
+// REMOVEFILTERS, TREATAS...) so it ignores that context on purpose. ---
+function extractReferencedTables(dax) {
+  const text = dax || "";
+  const names = new Set();
+  const re = /'([^']+)'\[[^\]]+\]|\b([A-Za-z_][A-Za-z0-9_]*)\[[^\]]+\]/g;
+  let m;
+  while ((m = re.exec(text))) names.add(m[1] || m[2]);
+  return Array.from(names);
+}
+
+function buildRelationshipGraph(relationships) {
+  const graph = new Map();
+  const addEdge = (a, b) => {
+    if (!graph.has(a)) graph.set(a, new Set());
+    graph.get(a).add(b);
+  };
+  (relationships || []).forEach(r => {
+    if (!r.isActive) return;
+    addEdge(r.fromTable, r.toTable);
+    addEdge(r.toTable, r.fromTable);
+  });
+  return graph;
+}
+
+function reachableTables(graph, startTables) {
+  const visited = new Set(startTables);
+  const queue = [...startTables];
+  while (queue.length) {
+    const cur = queue.pop();
+    const neighbors = graph.get(cur);
+    if (!neighbors) continue;
+    for (const n of neighbors) if (!visited.has(n)) { visited.add(n); queue.push(n); }
+  }
+  return visited;
+}
+
+function detectFilterOverrides(dax) {
+  const text = dax || "";
+  const found = [];
+  [["ALLEXCEPT", /\bALLEXCEPT\s*\(/i], ["ALLNOBLANKROW", /\bALLNOBLANKROW\s*\(/i], ["ALL", /\bALL\s*\(/i],
+   ["REMOVEFILTERS", /\bREMOVEFILTERS\s*\(/i], ["TREATAS", /\bTREATAS\s*\(/i]].forEach(([label, re]) => {
+    if (re.test(text)) found.push(label + "(...)");
+  });
+  return found;
+}
+
+// --- Deterministic DAX formatter (module 10: Measure Formatter). No AI, no network. ---
+const DAX_FORMATTER_FUNCTIONS = new Set([
+  "SUM","SUMX","CALCULATE","CALCULATETABLE","FILTER","ALL","ALLEXCEPT","ALLNOBLANKROW","VALUES","DISTINCT",
+  "RELATED","RELATEDTABLE","VAR","RETURN","IF","SWITCH","TRUE","FALSE","BLANK","ISBLANK","DIVIDE","AVERAGE",
+  "AVERAGEX","COUNT","COUNTX","COUNTROWS","COUNTA","COUNTBLANK","MIN","MINX","MAX","MAXX","RANKX","TOPN",
+  "SUMMARIZE","SUMMARIZECOLUMNS","ADDCOLUMNS","SELECTCOLUMNS","GROUPBY","KEEPFILTERS","REMOVEFILTERS",
+  "USERELATIONSHIP","TREATAS","CROSSFILTER","EARLIER","EARLIEST","RANK","SAMEPERIODLASTYEAR","DATEADD",
+  "DATESYTD","DATESQTD","DATESMTD","TOTALYTD","TOTALQTD","TOTALMTD","PARALLELPERIOD","PREVIOUSYEAR",
+  "PREVIOUSMONTH","PREVIOUSQUARTER","NEXTYEAR","FIRSTDATE","LASTDATE","FIRSTNONBLANK","LASTNONBLANK",
+  "CONCATENATE","CONCATENATEX","FORMAT","LOOKUPVALUE","HASONEVALUE","HASONEFILTER","ISFILTERED",
+  "ISCROSSFILTERED","SELECTEDVALUE","NOT","AND","OR","CONTAINS","EXCEPT","INTERSECT","UNION","GENERATE",
+  "GENERATEALL","NATURALINNERJOIN","NATURALLEFTOUTERJOIN","ROW","DATATABLE","CALENDAR","CALENDARAUTO",
+  "WEEKDAY","YEAR","MONTH","DAY","QUARTER","EOMONTH","DATEDIFF","DATEVALUE","NOW","TODAY","ROUND","ROUNDUP",
+  "ROUNDDOWN","INT","TRUNC","ABS","SQRT","POWER","MOD","LN","LOG","LOG10","EXP","RAND","RANDBETWEEN",
+  "ISERROR","IFERROR","ERROR","COALESCE",
+]);
+
+function tokenizeDax(text) {
+  const tokens = [];
+  let i = 0;
+  const n = text.length;
+  while (i < n) {
+    const ch = text[i];
+    if (ch === " " || ch === "\t" || ch === "\n" || ch === "\r") { i++; continue; }
+    if (ch === "/" && text[i + 1] === "/") {
+      let j = i; while (j < n && text[j] !== "\n") j++;
+      tokens.push({ type: "comment", value: text.slice(i, j) }); i = j; continue;
+    }
+    if (ch === "/" && text[i + 1] === "*") {
+      let j = i + 2; while (j < n && !(text[j] === "*" && text[j + 1] === "/")) j++;
+      j = Math.min(j + 2, n);
+      tokens.push({ type: "comment", value: text.slice(i, j) }); i = j; continue;
+    }
+    if (ch === '"') {
+      let j = i + 1;
+      while (j < n) { if (text[j] === '"') { if (text[j + 1] === '"') { j += 2; continue; } j++; break; } j++; }
+      tokens.push({ type: "string", value: text.slice(i, j) }); i = j; continue;
+    }
+    if (ch === "'") {
+      let j = i + 1; while (j < n && text[j] !== "'") j++; j = Math.min(j + 1, n);
+      tokens.push({ type: "quotedid", value: text.slice(i, j) }); i = j; continue;
+    }
+    if (ch === "[") {
+      let j = i + 1; while (j < n && text[j] !== "]") j++; j = Math.min(j + 1, n);
+      tokens.push({ type: "bracketid", value: text.slice(i, j) }); i = j; continue;
+    }
+    if ("(),".indexOf(ch) >= 0) { tokens.push({ type: ch, value: ch }); i++; continue; }
+    if (/[A-Za-z_]/.test(ch)) {
+      let j = i; while (j < n && /[A-Za-z0-9_.]/.test(text[j])) j++;
+      tokens.push({ type: "ident", value: text.slice(i, j) }); i = j; continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      let j = i; while (j < n && /[0-9.]/.test(text[j])) j++;
+      tokens.push({ type: "number", value: text.slice(i, j) }); i = j; continue;
+    }
+    const twoChar = text.slice(i, i + 2);
+    if (["<=", ">=", "<>", ":=", "&&", "||"].indexOf(twoChar) >= 0) { tokens.push({ type: "op", value: twoChar }); i += 2; continue; }
+    tokens.push({ type: "op", value: ch }); i++; continue;
+  }
+  return tokens;
+}
+
+function parseDaxStructure(tokens) {
+  let pos = 0;
+  function parseUntil(stopTypes) {
+    const parts = [];
+    let current = [];
+    function flush() { if (current.length) { parts.push({ kind: "text", tokens: current }); current = []; } }
+    while (pos < tokens.length) {
+      const t = tokens[pos];
+      if (stopTypes.indexOf(t.type) >= 0) break;
+      if (t.type === "ident" && tokens[pos + 1] && tokens[pos + 1].type === "(") {
+        flush();
+        const name = t.value;
+        pos += 2;
+        const args = [];
+        args.push(parseUntil([")", ","]));
+        while (tokens[pos] && tokens[pos].type === ",") {
+          pos++;
+          args.push(parseUntil([")", ","]));
+        }
+        if (tokens[pos] && tokens[pos].type === ")") pos++;
+        parts.push({ kind: "call", name, args });
+        continue;
+      }
+      if (t.type === "(") {
+        flush();
+        pos++;
+        const inner = parseUntil([")"]);
+        if (tokens[pos] && tokens[pos].type === ")") pos++;
+        parts.push({ kind: "group", body: inner });
+        continue;
+      }
+      current.push(t);
+      pos++;
+    }
+    flush();
+    return parts;
+  }
+  return parseUntil([]);
+}
+
+function isKnownDaxFunc(name) { return DAX_FORMATTER_FUNCTIONS.has(name.toUpperCase()); }
+
+function renderDaxTextFlat(tokens) {
+  let out = "";
+  let prevType = null;
+  tokens.forEach(t => {
+    let sep = " ";
+    if (out === "") sep = "";
+    else if (t.type === "bracketid" && (prevType === "ident" || prevType === "quotedid")) sep = "";
+    out += sep + t.value;
+    prevType = t.type;
+  });
+  return out.trim();
+}
+
+function flattenDaxParts(parts) {
+  return parts.map(p => {
+    if (p.kind === "text") return renderDaxTextFlat(p.tokens);
+    if (p.kind === "group") return "(" + flattenDaxParts(p.body) + ")";
+    const fname = isKnownDaxFunc(p.name) ? p.name.toUpperCase() : p.name;
+    return fname + "(" + p.args.map(a => flattenDaxParts(a)).join(", ") + ")";
+  }).join(" ").replace(/\s+/g, " ").trim();
+}
+
+function renderDaxExpr(parts, indent) {
+  const flat = flattenDaxParts(parts);
+  if (flat.length <= 60) return flat;
+  return parts.map(p => renderDaxPart(p, indent)).join(" ");
+}
+
+function renderDaxPart(p, indent) {
+  if (p.kind === "text") return renderDaxTextFlat(p.tokens);
+  if (p.kind === "group") return "(" + renderDaxExpr(p.body, indent) + ")";
+  const fname = isKnownDaxFunc(p.name) ? p.name.toUpperCase() : p.name;
+  const flatArgs = p.args.map(a => flattenDaxParts(a));
+  const flatCall = fname + "(" + flatArgs.join(", ") + ")";
+  if (p.args.length === 0 || (p.args.length === 1 && p.args[0].length === 0)) return fname + "()";
+  if (p.args.length <= 1 && flatCall.length <= 60) return flatCall;
+  const pad = "    ".repeat(indent + 1);
+  const closePad = "    ".repeat(indent);
+  const argLines = p.args.map(a => pad + renderDaxExpr(a, indent + 1));
+  return fname + "(\n" + argLines.join(",\n") + "\n" + closePad + ")";
+}
+
+function splitDaxTopLevelStatements(tokens) {
+  let depth = 0;
+  const boundaries = [];
+  for (let idx = 0; idx < tokens.length; idx++) {
+    const t = tokens[idx];
+    if (t.type === "(") depth++;
+    else if (t.type === ")") depth--;
+    else if (depth === 0 && t.type === "ident" && /^var$/i.test(t.value)) boundaries.push({ idx, type: "var" });
+    else if (depth === 0 && t.type === "ident" && /^return$/i.test(t.value)) boundaries.push({ idx, type: "return" });
+  }
+  if (boundaries.length === 0) return [{ type: "expr", tokens }];
+  const stmts = [];
+  for (let b = 0; b < boundaries.length; b++) {
+    const start = boundaries[b].idx;
+    const end = b + 1 < boundaries.length ? boundaries[b + 1].idx : tokens.length;
+    const slice = tokens.slice(start, end);
+    if (boundaries[b].type === "var") {
+      const name = slice[1] ? slice[1].value : "";
+      const eqIdx = slice.findIndex((t, i2) => i2 >= 2 && t.type === "op" && t.value === "=");
+      const exprTokens = eqIdx >= 0 ? slice.slice(eqIdx + 1) : slice.slice(3);
+      stmts.push({ type: "var", name, tokens: exprTokens });
+    } else {
+      stmts.push({ type: "return", tokens: slice.slice(1) });
+    }
+  }
+  return stmts;
+}
+
+function formatDax(text) {
+  if (!text || !text.trim()) return text;
+  const tokens = tokenizeDax(text);
+  const stmts = splitDaxTopLevelStatements(tokens);
+  const lines = [];
+  stmts.forEach(s => {
+    if (s.type === "var") {
+      const parts = parseDaxStructure(s.tokens);
+      const flatExpr = flattenDaxParts(parts);
+      if (flatExpr.length <= 60) lines.push(`VAR ${s.name} = ${flatExpr}`);
+      else { lines.push(`VAR ${s.name} =`); lines.push("    " + renderDaxExpr(parts, 1)); }
+    } else if (s.type === "return") {
+      const parts = parseDaxStructure(s.tokens);
+      lines.push("RETURN");
+      lines.push("    " + renderDaxExpr(parts, 1));
+    } else {
+      const parts = parseDaxStructure(s.tokens);
+      lines.push(renderDaxExpr(parts, 0));
+    }
+  });
+  return lines.join("\n");
+}
+
+// --- Measure Dependency Analyzer (module 6): parse [MeasureName] references out of each
+// measure's DAX (reusing the formatter's tokenizer) to build a dependency graph, entirely
+// client-side — no AI needed for this one. ---
+function extractMeasureRefs(dax, knownMeasureNames) {
+  const tokens = tokenizeDax(dax || "");
+  const refs = new Set();
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.type !== "bracketid") continue;
+    const prev = tokens[i - 1];
+    if (prev && (prev.type === "ident" || prev.type === "quotedid")) continue; // Table[Col], not a measure ref
+    const name = t.value.slice(1, -1);
+    if (knownMeasureNames.has(name)) refs.add(name);
+  }
+  return Array.from(refs);
+}
+
+function buildDependencyGraph(measures) {
+  const names = new Set(measures.map(m => m.name));
+  const dependsOn = new Map(); // name -> [names it references]
+  const referencedBy = new Map(); // name -> [names that reference it]
+  names.forEach(n => { dependsOn.set(n, []); referencedBy.set(n, []); });
+  measures.forEach(m => {
+    const refs = extractMeasureRefs(m.dax, names).filter(r => r !== m.name);
+    dependsOn.set(m.name, refs);
+    refs.forEach(r => referencedBy.get(r).push(m.name));
+  });
+
+  // Cycle detection via DFS.
+  const cycles = new Set();
+  const visiting = new Set(), done = new Set();
+  function dfs(node, stack) {
+    if (visiting.has(node)) {
+      const cycleStart = stack.indexOf(node);
+      stack.slice(cycleStart).forEach(n => cycles.add(n));
+      return;
+    }
+    if (done.has(node)) return;
+    visiting.add(node);
+    (dependsOn.get(node) || []).forEach(next => dfs(next, [...stack, node]));
+    visiting.delete(node);
+    done.add(node);
+  }
+  names.forEach(n => dfs(n, []));
+
+  return { dependsOn, referencedBy, cycles };
+}
+
+function collectChain(startName, graph, direction, maxDepth) {
+  // direction: "up" walks dependsOn (what it needs), "down" walks referencedBy (what needs it).
+  const map = direction === "up" ? graph.dependsOn : graph.referencedBy;
+  const result = [];
+  const seen = new Set([startName]);
+  function walk(name, depth) {
+    if (depth > maxDepth) return;
+    (map.get(name) || []).forEach(next => {
+      if (seen.has(next)) return;
+      seen.add(next);
+      result.push({ name: next, depth });
+      walk(next, depth + 1);
+    });
+  }
+  walk(startName, 1);
+  return result;
+}
+
+function formatResultValue(v) {
+  if (v === null || v === undefined) return "";
+  if (typeof v === "number") return Number.isInteger(v) ? String(v) : v.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  return String(v);
+}
+
+function scoreClass(score) {
+  if (score >= 90) return "excellent";
+  if (score >= 70) return "good";
+  if (score >= 50) return "needs-work";
+  return "risky";
+}
+function scoreLabel(score) {
+  if (score >= 90) return "Excellent";
+  if (score >= 70) return "Good";
+  if (score >= 50) return "Needs work";
+  return "Risky";
+}
+
+function SettingsModal({ apiKey, model, onSave, onClose }) {
+  const [key, setKey] = useState(apiKey);
+  const [mdl, setMdl] = useState(model);
+  const [models, setModels] = useState(MODELS);
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsError, setModelsError] = useState(null);
+  const [showKey, setShowKey] = useState(false);
+
+  const refreshModels = async () => {
+    if (!key) { setModelsError("Enter an API key first."); return; }
+    setModelsLoading(true); setModelsError(null);
+    try {
+      const list = await listGeminiModels(key);
+      if (list.length) {
+        const latestAlias = list.find(m => m.includes("-latest") && m.includes("flash")) || list.find(m => m.includes("-latest")) || list[0];
+        setModels(list);
+        if (!list.includes(mdl)) setMdl(latestAlias);
+      } else {
+        setModelsError("No generateContent-capable models returned for this key.");
+      }
+    } catch (e) {
+      setModelsError(e.message);
+    } finally {
+      setModelsLoading(false);
+    }
+  };
+
+  useEffect(() => { if (apiKey) refreshModels(); }, []);
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <h3>Settings</h3>
+        <p>
+          Your Gemini API key is stored only in this browser's localStorage and sent directly
+          to Google's Generative Language API — never anywhere else. Get a free-tier key at{" "}
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style={{ color: "var(--accent)" }}>aistudio.google.com/apikey</a>.
+          This key is shared with Deneb Studio.
+        </p>
+        <label>Gemini API key</label>
+        <div className="key-row" style={{ marginBottom: 14 }}>
+          <input type={showKey ? "text" : "password"} value={key} onChange={e => setKey(e.target.value)} placeholder="AIza..." />
+          <button className="btn small" onClick={() => setShowKey(s => !s)}>{showKey ? "Hide" : "Show"}</button>
+        </div>
+        <label>Model</label>
+        <select value={mdl} onChange={e => setMdl(e.target.value)}>
+          {models.map(m => <option key={m} value={m}>{m}</option>)}
+        </select>
+        <div className="status-line" style={{ marginTop: -8, marginBottom: 10 }}>
+          <button className="btn small ghost" onClick={refreshModels} disabled={modelsLoading}>
+            {modelsLoading ? "Refreshing..." : "Refresh from API"}
+          </button>
+          {modelsError && <span className="status-line error" style={{ marginTop: 0 }}>{modelsError}</span>}
+        </div>
+        <div className="modal-actions">
+          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn primary" onClick={() => onSave(key, mdl)}>Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function usePbixReports(active) {
+  const [reports, setReports] = useState(null);
+  const [error, setError] = useState(null);
+
+  const fetchReports = () => {
+    setReports(null); setError(null);
+    fetch(`${PBIX_BRIDGE_URL}/reports`)
+      .then(r => { if (!r.ok) throw new Error(`Bridge returned ${r.status}`); return r.json(); })
+      .then(setReports)
+      .catch(e => setError(
+        `Can't reach the local bridge (${e.message}). Start it once with: powershell -File pbix-bridge.ps1 (in the Power BI Studio folder), then click Retry.`
+      ));
+  };
+
+  useEffect(() => { if (active) fetchReports(); }, [active]);
+
+  return { reports, error, retry: fetchReports };
+}
+
+function fetchPbixSchema(id) {
+  return fetch(`${PBIX_BRIDGE_URL}/schema?id=${id}`)
+    .then(r => r.json().then(data => { if (!r.ok) throw new Error(data.error || `Bridge returned ${r.status}`); return data; }));
+}
+
+function PbixModal({ onClose, onLoaded, hasExistingSchema }) {
+  const { reports, error: reportsError, retry: fetchReports } = usePbixReports(true);
+  const [loadingId, setLoadingId] = useState(null);
+  const [schemaError, setSchemaError] = useState(null);
+
+  const loadReport = (report) => {
+    if (hasExistingSchema && !window.confirm(`Replace the current tables/measures with the schema from "${report.title}"?`)) return;
+    setLoadingId(report.id); setSchemaError(null);
+    fetchPbixSchema(report.id)
+      .then(data => { onLoaded(data, report.title, report.id); onClose(); })
+      .catch(e => setSchemaError(e.message))
+      .finally(() => setLoadingId(null));
+  };
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <h3>Load from Power BI Desktop</h3>
+        <p>
+          Connects to the local data engine of whatever .pbix files you currently have open in Power BI Desktop
+          (read-only — table/column/measure names and measure DAX text only, never row data) via a small local
+          bridge script.
+        </p>
+        {reportsError && (
+          <div className="status-line error" style={{ marginBottom: 14 }}>{reportsError}</div>
+        )}
+        {reportsError && (
+          <button className="btn small" onClick={fetchReports} style={{ marginBottom: 14 }}>Retry</button>
+        )}
+        {!reportsError && reports === null && (
+          <div className="status-line"><span className="spinner" /> Looking for open reports...</div>
+        )}
+        {!reportsError && reports !== null && reports.length === 0 && (
+          <div className="empty-state" style={{ padding: "20px 0" }}>No Power BI Desktop windows found. Open a .pbix file, then click Retry.</div>
+        )}
+        {!reportsError && reports !== null && reports.length === 0 && (
+          <button className="btn small" onClick={fetchReports}>Retry</button>
+        )}
+        {reports && reports.length > 0 && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 8 }}>
+            {reports.map(r => (
+              <button key={r.id} className="btn" style={{ textAlign: "left" }} onClick={() => loadReport(r)} disabled={loadingId !== null}>
+                {loadingId === r.id ? `Loading "${r.title}"...` : `📊 ${r.title}`}
+              </button>
+            ))}
+          </div>
+        )}
+        {schemaError && <div className="status-line error" style={{ marginTop: 8 }}>{schemaError}</div>}
+        <div className="modal-actions">
+          <button className="btn" onClick={onClose}>Close</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AddTableModal({ catalog, catalogTitle, existingTableNames, onConnect, onAdd, onAddBlank, onClose }) {
+  const { reports, error: reportsError, retry: fetchReports } = usePbixReports(!catalog);
+  const [connectingId, setConnectingId] = useState(null);
+  const [connectError, setConnectError] = useState(null);
+
+  const [selectedTable, setSelectedTable] = useState("");
+  const [selectedCols, setSelectedCols] = useState(new Set());
+  const [addedMsg, setAddedMsg] = useState(null);
+
+  const connectTo = (report) => {
+    setConnectingId(report.id); setConnectError(null);
+    fetchPbixSchema(report.id)
+      .then(data => onConnect(data, report.title, report.id))
+      .catch(e => setConnectError(e.message))
+      .finally(() => setConnectingId(null));
+  };
+
+  const catalogTable = (catalog && selectedTable) ? catalog.tables.find(t => t.name === selectedTable) : null;
+
+  function pickTable(name) {
+    setSelectedTable(name);
+    setAddedMsg(null);
+    const t = catalog.tables.find(x => x.name === name);
+    setSelectedCols(new Set((t ? t.columns : []).map(c => c.name)));
+  }
+
+  function toggleCol(name) {
+    setSelectedCols(s => {
+      const next = new Set(s);
+      if (next.has(name)) next.delete(name); else next.add(name);
+      return next;
+    });
+  }
+
+  function handleAdd() {
+    if (!selectedTable || selectedCols.size === 0) return;
+    onAdd(selectedTable, Array.from(selectedCols));
+    setAddedMsg(`Added ${selectedTable} (${selectedCols.size} column${selectedCols.size === 1 ? "" : "s"}).`);
+    setSelectedTable("");
+    setSelectedCols(new Set());
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()} style={{ width: 460 }}>
+        <h3>Add table</h3>
+
+        {!catalog && (
+          <React.Fragment>
+            <p>Pick from your real Power BI Desktop tables and columns instead of typing them by hand.</p>
+            {reportsError && <div className="status-line error" style={{ marginBottom: 14 }}>{reportsError}</div>}
+            {reportsError && <button className="btn small" onClick={fetchReports} style={{ marginBottom: 14 }}>Retry</button>}
+            {!reportsError && reports === null && (
+              <div className="status-line"><span className="spinner" /> Looking for open reports...</div>
+            )}
+            {!reportsError && reports !== null && reports.length === 0 && (
+              <div className="empty-state" style={{ padding: "16px 0" }}>No Power BI Desktop windows found. Open a .pbix file, then click Retry.</div>
+            )}
+            {!reportsError && reports !== null && reports.length === 0 && (
+              <button className="btn small" onClick={fetchReports}>Retry</button>
+            )}
+            {reports && reports.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 8 }}>
+                {reports.map(r => (
+                  <button key={r.id} className="btn" style={{ textAlign: "left" }} onClick={() => connectTo(r)} disabled={connectingId !== null}>
+                    {connectingId === r.id ? `Connecting to "${r.title}"...` : `📊 ${r.title}`}
+                  </button>
+                ))}
+              </div>
+            )}
+            {connectError && <div className="status-line error">{connectError}</div>}
+            <div className="modal-actions" style={{ justifyContent: "space-between" }}>
+              <button className="btn small ghost" onClick={() => { onAddBlank(); onClose(); }}>Add a blank table instead</button>
+              <button className="btn" onClick={onClose}>Close</button>
+            </div>
+          </React.Fragment>
+        )}
+
+        {catalog && (
+          <React.Fragment>
+            <p>From <strong>{catalogTitle}</strong> — pick a table, then the columns to add to your working schema.</p>
+            <label>Table</label>
+            <select value={selectedTable} onChange={e => pickTable(e.target.value)}>
+              <option value="">Choose a table...</option>
+              {catalog.tables.map(t => (
+                <option key={t.name} value={t.name}>{t.name}{existingTableNames.includes(t.name) ? " (already added)" : ""}</option>
+              ))}
+            </select>
+
+            {catalogTable && (
+              <React.Fragment>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "-4px 0 6px" }}>
+                  <label style={{ margin: 0 }}>Columns ({selectedCols.size}/{catalogTable.columns.length})</label>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <button className="btn small ghost" onClick={() => setSelectedCols(new Set(catalogTable.columns.map(c => c.name)))}>All</button>
+                    <button className="btn small ghost" onClick={() => setSelectedCols(new Set())}>None</button>
+                  </div>
+                </div>
+                <div style={{ maxHeight: 220, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 6, padding: 8, marginBottom: 14 }}>
+                  {catalogTable.columns.map(c => (
+                    <label key={c.name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, padding: "4px 2px", cursor: "pointer" }}>
+                      <input type="checkbox" checked={selectedCols.has(c.name)} onChange={() => toggleCol(c.name)} />
+                      <span style={{ flex: 1 }}>{c.name}</span>
+                      <span style={{ color: "var(--text-dim)" }}>{c.type}</span>
+                    </label>
+                  ))}
+                </div>
+                <button className="btn primary small" onClick={handleAdd} disabled={selectedCols.size === 0}>Add to schema</button>
+              </React.Fragment>
+            )}
+
+            {addedMsg && <div className="status-line">{addedMsg}</div>}
+
+            <div className="modal-actions">
+              <button className="btn" onClick={onClose}>Done</button>
+            </div>
+          </React.Fragment>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AddColumnsModal({ tableName, catalogTable, existingColumnNames, onAdd, onAddBlank, onClose }) {
+  const remaining = catalogTable.columns.filter(c => !existingColumnNames.includes(c.name));
+  const [selectedCols, setSelectedCols] = useState(new Set(remaining.map(c => c.name)));
+
+  function toggleCol(name) {
+    setSelectedCols(s => {
+      const next = new Set(s);
+      if (next.has(name)) next.delete(name); else next.add(name);
+      return next;
+    });
+  }
+
+  function handleAdd() {
+    if (selectedCols.size === 0) return;
+    onAdd(Array.from(selectedCols));
+    onClose();
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()} style={{ width: 420 }}>
+        <h3>Add columns</h3>
+        <p>From <strong>{tableName}</strong> in your connected Power BI Desktop model.</p>
+
+        {remaining.length === 0 ? (
+          <div className="empty-state" style={{ padding: "16px 0" }}>Every column from this table is already in your schema.</div>
+        ) : (
+          <React.Fragment>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "0 0 6px" }}>
+              <label style={{ margin: 0 }}>Columns ({selectedCols.size}/{remaining.length})</label>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button className="btn small ghost" onClick={() => setSelectedCols(new Set(remaining.map(c => c.name)))}>All</button>
+                <button className="btn small ghost" onClick={() => setSelectedCols(new Set())}>None</button>
+              </div>
+            </div>
+            <div style={{ maxHeight: 260, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 6, padding: 8, marginBottom: 14 }}>
+              {remaining.map(c => (
+                <label key={c.name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, padding: "4px 2px", cursor: "pointer" }}>
+                  <input type="checkbox" checked={selectedCols.has(c.name)} onChange={() => toggleCol(c.name)} />
+                  <span style={{ flex: 1 }}>{c.name}</span>
+                  <span style={{ color: "var(--text-dim)" }}>{c.type}</span>
+                </label>
+              ))}
+            </div>
+          </React.Fragment>
+        )}
+
+        <div className="modal-actions" style={{ justifyContent: "space-between" }}>
+          <button className="btn small ghost" onClick={() => { onAddBlank(); onClose(); }}>Add a blank column instead</button>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn" onClick={onClose}>Cancel</button>
+            {remaining.length > 0 && <button className="btn primary" onClick={handleAdd} disabled={selectedCols.size === 0}>Add</button>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AddMeasureModal({ catalogMeasures, existingNames, onAdd, onAddBlank, onClose }) {
+  const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState(new Set());
+  const remaining = catalogMeasures.filter(m => !existingNames.includes(m.name));
+  const filtered = remaining.filter(m => m.name.toLowerCase().includes(search.toLowerCase()));
+
+  function toggle(name) {
+    setSelected(s => {
+      const next = new Set(s);
+      if (next.has(name)) next.delete(name); else next.add(name);
+      return next;
+    });
+  }
+
+  function handleAdd() {
+    if (selected.size === 0) return;
+    onAdd(Array.from(selected));
+    onClose();
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()} style={{ width: 480 }}>
+        <h3>Add measures</h3>
+        <p>Pick which existing measures to bring in as context — {remaining.length} available from your connected model.</p>
+
+        {remaining.length === 0 ? (
+          <div className="empty-state" style={{ padding: "16px 0" }}>All measures from this model are already added.</div>
+        ) : (
+          <React.Fragment>
+            <input
+              type="text" placeholder="Search measures..." value={search} onChange={e => setSearch(e.target.value)}
+              style={{ width: "100%", background: "var(--panel-2)", border: "1px solid var(--border)", color: "var(--text)", borderRadius: 6, padding: "8px 10px", fontSize: 13, marginBottom: 10 }}
+            />
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "0 0 6px" }}>
+              <label style={{ margin: 0 }}>{selected.size} selected</label>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button className="btn small ghost" onClick={() => setSelected(new Set(filtered.map(m => m.name)))}>Select all shown</button>
+                <button className="btn small ghost" onClick={() => setSelected(new Set())}>None</button>
+              </div>
+            </div>
+            <div style={{ maxHeight: 300, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 6, padding: 8, marginBottom: 14 }}>
+              {filtered.map(m => (
+                <label key={m.name} style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12.5, padding: "6px 2px", cursor: "pointer", borderBottom: "1px solid var(--border)" }}>
+                  <input type="checkbox" checked={selected.has(m.name)} onChange={() => toggle(m.name)} style={{ marginTop: 3, flexShrink: 0 }} />
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <div>{m.name}</div>
+                    <div style={{ color: "var(--text-dim)", fontFamily: "var(--mono)", fontSize: 11, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {(m.dax || "").replace(/\s+/g, " ").trim().slice(0, 90)}
+                    </div>
+                  </span>
+                </label>
+              ))}
+              {filtered.length === 0 && <div className="empty-state" style={{ padding: "10px 0" }}>No measures match "{search}".</div>}
+            </div>
+          </React.Fragment>
+        )}
+
+        <div className="modal-actions" style={{ justifyContent: "space-between" }}>
+          <button className="btn small ghost" onClick={() => { onAddBlank(); onClose(); }}>Add a blank measure instead</button>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn" onClick={onClose}>Cancel</button>
+            {remaining.length > 0 && <button className="btn primary" onClick={handleAdd} disabled={selected.size === 0}>Add {selected.size || ""}</button>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DependencyDiagram({ selected, upstreamDirect, downstreamDirect }) {
+  const svgRef = useRef(null);
+  const boxW = 150, boxH = 34, gapX = 16, rowGapY = 70;
+  const maxCols = Math.max(upstreamDirect.length, downstreamDirect.length, 1);
+  const width = Math.max(maxCols * (boxW + gapX) - gapX, boxW) + 40;
+  const height = rowGapY * 2 + boxH + 40;
+  const centerX = width / 2;
+  const upY = 20, midY = 20 + rowGapY, downY = 20 + rowGapY * 2;
+
+  function rowX(count, idx) {
+    const rowWidth = count * (boxW + gapX) - gapX;
+    const startX = centerX - rowWidth / 2;
+    return startX + idx * (boxW + gapX);
+  }
+
+  function truncateLabel(name) { return name.length > 20 ? name.slice(0, 18) + "…" : name; }
+
+  function downloadSvg() {
+    const svgEl = svgRef.current;
+    if (!svgEl) return;
+    const serializer = new XMLSerializer();
+    const source = '<?xml version="1.0" standalone="no"?>\r\n' + serializer.serializeToString(svgEl);
+    const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${selected.replace(/[^a-z0-9_-]+/gi, "_")}_dependencies.svg`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <React.Fragment>
+      <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} width="100%" style={{ maxWidth: 720, background: "var(--panel-2)", border: "1px solid var(--border)", borderRadius: 10 }} xmlns="http://www.w3.org/2000/svg">
+        {upstreamDirect.map((name, i) => {
+          const x = rowX(upstreamDirect.length, i);
+          return (
+            <g key={"u" + i}>
+              <line x1={x + boxW / 2} y1={upY + boxH} x2={centerX} y2={midY} stroke="var(--border)" strokeWidth="1.5" />
+              <rect x={x} y={upY} width={boxW} height={boxH} rx="6" fill="var(--panel)" stroke="var(--accent)" />
+              <text x={x + boxW / 2} y={upY + boxH / 2 + 4} textAnchor="middle" fontSize="11" fill="var(--text)">{truncateLabel(name)}</text>
+            </g>
+          );
+        })}
+        <rect x={centerX - boxW / 2} y={midY} width={boxW} height={boxH} rx="6" fill="var(--accent)" />
+        <text x={centerX} y={midY + boxH / 2 + 4} textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#08111f">{truncateLabel(selected)}</text>
+        {downstreamDirect.map((name, i) => {
+          const x = rowX(downstreamDirect.length, i);
+          return (
+            <g key={"d" + i}>
+              <line x1={centerX} y1={midY + boxH} x2={x + boxW / 2} y2={downY} stroke="var(--border)" strokeWidth="1.5" />
+              <rect x={x} y={downY} width={boxW} height={boxH} rx="6" fill="var(--panel)" stroke="var(--accent-2)" />
+              <text x={x + boxW / 2} y={downY + boxH / 2 + 4} textAnchor="middle" fontSize="11" fill="var(--text)">{truncateLabel(name)}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <div className="code-actions">
+        <button className="btn small" onClick={downloadSvg}>Download diagram (SVG)</button>
+      </div>
+    </React.Fragment>
+  );
+}
+
+function App() {
+  const [tables, setTables] = useState(DEFAULT_TABLES);
+  const [measures, setMeasures] = useState(DEFAULT_MEASURES);
+  const [genType, setGenType] = useState("measure");
+  const [prompt, setPrompt] = useState("");
+  const [selectedFields, setSelectedFields] = useState([]);
+
+  function toggleFieldSelection(table, column) {
+    setSelectedFields(fields => {
+      const exists = fields.some(f => f.table === table && f.column === column);
+      if (exists) return fields.filter(f => !(f.table === table && f.column === column));
+      return [...fields, { table, column }];
+    });
+  }
+
+  function removeSelectedField(table, column) {
+    setSelectedFields(fields => fields.filter(f => !(f.table === table && f.column === column)));
+  }
+
+  const [currentName, setCurrentName] = useState("");
+  const [currentDax, setCurrentDax] = useState("");
+  const [explanation, setExplanation] = useState("");
+  const [lineExplanation, setLineExplanation] = useState(null);
+  const [optimized, setOptimized] = useState(null);
+
+  const [activeTab, setActiveTab] = useState("dax");
+  const [history, setHistory] = useState([]);
+
+  const [genLoading, setGenLoading] = useState(false);
+  const [genError, setGenError] = useState(null);
+  const [explainLoading, setExplainLoading] = useState(false);
+  const [explainError, setExplainError] = useState(null);
+  const [optimizeLoading, setOptimizeLoading] = useState(false);
+  const [optimizeError, setOptimizeError] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  const [errorMessageInput, setErrorMessageInput] = useState("");
+  const [errorFixResult, setErrorFixResult] = useState(null);
+  const [errorFixLoading, setErrorFixLoading] = useState(false);
+  const [errorFixError, setErrorFixError] = useState(null);
+
+  const [depSelectedMeasure, setDepSelectedMeasure] = useState(null);
+  const [depSearch, setDepSearch] = useState("");
+
+  const [bulkSelected, setBulkSelected] = useState(new Set());
+  const [bulkResults, setBulkResults] = useState(null);
+  const [bulkLoading, setBulkLoading] = useState(false);
+  const [bulkError, setBulkError] = useState(null);
+
+  const [measureTable, setMeasureTable] = useState("");
+  const [resultColumns, setResultColumns] = useState([]);
+  const [resultData, setResultData] = useState(null);
+  const [resultLoading, setResultLoading] = useState(false);
+  const [resultError, setResultError] = useState(null);
+
+  const [pbixOpen, setPbixOpen] = useState(false);
+  const [pbixStatus, setPbixStatus] = useState(null);
+  const [pbixCatalog, setPbixCatalog] = useState(null);
+  const [pbixCatalogTitle, setPbixCatalogTitle] = useState(null);
+  const [pbixConnectedId, setPbixConnectedId] = useState(null);
+  const [addTableOpen, setAddTableOpen] = useState(false);
+  const [addColumnTableId, setAddColumnTableId] = useState(null);
+  const [addMeasureOpen, setAddMeasureOpen] = useState(false);
+
+  function handlePbixLoaded(data, title, id) {
+    setTables((data.tables || []).map(t => ({
+      id: uid(),
+      name: t.name,
+      columns: (t.columns || []).map(c => ({ id: uid(), name: c.name, type: c.type })),
+    })));
+    setMeasures([]);
+    setPbixStatus(`Loaded from "${title}" — ${(data.tables || []).length} tables. Use + Add measure to bring in specific measures (${(data.measures || []).length} available).`);
+    setPbixCatalog(data);
+    setPbixCatalogTitle(title);
+    setPbixConnectedId(id);
+  }
+
+  function addMeasuresFromCatalog(names) {
+    const existing = new Set(measures.map(m => m.name));
+    const toAdd = pbixCatalog.measures.filter(m => names.includes(m.name) && !existing.has(m.name));
+    setMeasures(ms => [...ms, ...toAdd.map(m => ({ id: uid(), name: m.name, dax: m.dax }))]);
+  }
+
+  function handleCatalogConnected(data, title, id) {
+    setPbixCatalog(data);
+    setPbixCatalogTitle(title);
+    setPbixConnectedId(id);
+  }
+
+  function addFromCatalog(tableName, colNames) {
+    const catTable = pbixCatalog.tables.find(t => t.name === tableName);
+    if (!catTable) return;
+    const colsToAdd = catTable.columns.filter(c => colNames.includes(c.name));
+    setTables(t => {
+      const existing = t.find(x => x.name === tableName);
+      if (existing) {
+        const existingNames = new Set(existing.columns.map(c => c.name));
+        const newCols = colsToAdd.filter(c => !existingNames.has(c.name)).map(c => ({ id: uid(), name: c.name, type: c.type }));
+        return t.map(x => x.id === existing.id ? { ...x, columns: [...x.columns, ...newCols] } : x);
+      }
+      return [...t, { id: uid(), name: tableName, columns: colsToAdd.map(c => ({ id: uid(), name: c.name, type: c.type })) }];
+    });
+  }
+
+  function addColumnsFromCatalog(tid, colNames) {
+    setTables(t => t.map(x => {
+      if (x.id !== tid) return x;
+      const catTable = pbixCatalog.tables.find(ct => ct.name === x.name);
+      if (!catTable) return x;
+      const existingNames = new Set(x.columns.map(c => c.name));
+      const toAdd = catTable.columns.filter(c => colNames.includes(c.name) && !existingNames.has(c.name)).map(c => ({ id: uid(), name: c.name, type: c.type }));
+      return { ...x, columns: [...x.columns, ...toAdd] };
+    }));
+  }
+
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [apiKey, setApiKey] = useState(() => localStorage.getItem("pbi_studio_gemini_api_key") || localStorage.getItem("deneb_studio_gemini_api_key") || "");
+  const [model, setModel] = useState(() => localStorage.getItem("pbi_studio_model") || localStorage.getItem("deneb_studio_model") || MODELS[0]);
+
+  const saveSettings = (key, mdl) => {
+    setApiKey(key); setModel(mdl);
+    localStorage.setItem("pbi_studio_gemini_api_key", key);
+    localStorage.setItem("pbi_studio_model", mdl);
+    setSettingsOpen(false);
+  };
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("import") !== "schema") return;
+    window.history.replaceState({}, "", "dax-studio.html");
+    const raw = localStorage.getItem("pbi_studio_handoff_schema");
+    localStorage.removeItem("pbi_studio_handoff_schema");
+    if (!raw) return;
+    try {
+      const data = JSON.parse(raw);
+      if (!data.tables || !data.tables.length) return;
+      if (!window.confirm(`Import ${data.tables.length} table(s) from Dataset Analyzer? This replaces your current schema.`)) return;
+      setTables(data.tables.map(t => ({ id: uid(), name: t.name, columns: (t.columns || []).map(c => ({ id: uid(), name: c.name, type: c.type })) })));
+      setMeasures([]);
+      setPbixStatus(`Imported ${data.tables.length} table(s) from Dataset Analyzer.`);
+    } catch (e) { /* ignore malformed handoff payload */ }
+  }, []);
+
+  const lint = useMemo(() => lintDax(currentDax, genType), [currentDax, genType]);
+
+  const resultDiagnostics = useMemo(() => {
+    const referencedTables = extractReferencedTables(currentDax);
+    const seedTables = referencedTables.length ? referencedTables : [measureTable || (tables[0] && tables[0].name)].filter(Boolean);
+    const graph = buildRelationshipGraph(pbixCatalog && pbixCatalog.relationships);
+    const reachable = reachableTables(graph, seedTables);
+    const unrelatedColumns = resultColumns.filter(c => !reachable.has(c.table));
+    const overridePatterns = detectFilterOverrides(currentDax);
+    return { referencedTables, reachable, unrelatedColumns, overridePatterns };
+  }, [currentDax, resultColumns, pbixCatalog, measureTable, tables]);
+
+  const bulkDuplicates = useMemo(() => findDuplicateMeasureLogic(measures), [measures]);
+
+  function pushHistory(entry) {
+    setHistory(h => [{ id: uid(), ts: Date.now(), ...entry }, ...h].slice(0, 25));
+  }
+
+  function resetResult() {
+    setResultColumns([]);
+    setResultData(null);
+    setResultError(null);
+  }
+
+  function loadSample() {
+    setGenType(SAMPLE.genType);
+    setPrompt(SAMPLE.prompt);
+    setCurrentName(SAMPLE.name);
+    setCurrentDax(SAMPLE.dax);
+    setExplanation(SAMPLE.explanation);
+    setLineExplanation(SAMPLE.lineExplanation);
+    setOptimized(null);
+    setActiveTab("dax");
+    setGenError(null);
+    resetResult();
+  }
+
+  async function handleGenerate() {
+    if (!apiKey) { setGenError("Set your Gemini API key in Settings first."); setSettingsOpen(true); return; }
+    if (!prompt.trim()) { setGenError("Describe what you want to generate first."); return; }
+    setGenLoading(true); setGenError(null);
+    try {
+      const userMsg = buildGenerateMessage(tables, measures, genType, prompt, selectedFields);
+      const text = await callGemini(apiKey, model, GENERATE_SYSTEM_PROMPT, userMsg);
+      const parsed = extractJson(text);
+      setCurrentName(parsed.name || "");
+      setCurrentDax((parsed.dax || "").trim());
+      setExplanation(parsed.explanation || "");
+      setLineExplanation(null);
+      setOptimized(null);
+      setActiveTab("dax");
+      resetResult();
+      pushHistory({ title: parsed.name || prompt.slice(0, 40), dax: parsed.dax, type: genType });
+    } catch (e) {
+      setGenError(e.message);
+    } finally {
+      setGenLoading(false);
+    }
+  }
+
+  function daxIdentifier(name) {
+    return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : name.replace(/'/g, "''");
+  }
+
+  async function runResult() {
+    if (!pbixConnectedId) { setResultError("Connect to Power BI Desktop first — use \"Load from Power BI Desktop\" or \"+ Add table\"."); return; }
+    if (!currentDax.trim()) { setResultError("Generate or write a DAX expression first."); return; }
+    const homeTable = measureTable || (tables[0] && tables[0].name);
+    if (!homeTable) { setResultError("Add at least one table so the measure has a home table."); return; }
+    const measureName = (currentName || "Result").trim() || "Result";
+
+    setResultLoading(true); setResultError(null);
+    try {
+      const defineLine = `DEFINE MEASURE '${homeTable}'[${daxIdentifier(measureName)}] = ${currentDax}`;
+      const evaluateLine = resultColumns.length === 0
+        ? `EVALUATE\nROW("${measureName}", '${homeTable}'[${daxIdentifier(measureName)}])`
+        : `EVALUATE\nSUMMARIZECOLUMNS(\n    ${resultColumns.map(c => `'${c.table}'[${daxIdentifier(c.column)}]`).join(",\n    ")},\n    "${measureName}", '${homeTable}'[${daxIdentifier(measureName)}]\n)`;
+      const res = await fetch(`${PBIX_BRIDGE_URL}/evaluate`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: pbixConnectedId, dax: `${defineLine}\n${evaluateLine}` }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `Bridge returned ${res.status}`);
+      setResultData(data);
+    } catch (e) {
+      setResultError(e.message);
+    } finally {
+      setResultLoading(false);
+    }
+  }
+
+  function addResultColumn(table, column) {
+    setResultColumns(cols => cols.some(c => c.table === table && c.column === column) ? cols : [...cols, { table, column }]);
+  }
+
+  function removeResultColumn(table, column) {
+    setResultColumns(cols => cols.filter(c => !(c.table === table && c.column === column)));
+  }
+
+  async function handleExplain() {
+    if (!apiKey) { setExplainError("Set your Gemini API key in Settings first."); setSettingsOpen(true); return; }
+    if (!currentDax.trim()) { setExplainError("Nothing to explain yet — generate or paste DAX first."); return; }
+    setExplainLoading(true); setExplainError(null);
+    try {
+      const userMsg = buildExplainMessage(tables, measures, currentDax);
+      const text = await callGemini(apiKey, model, EXPLAIN_SYSTEM_PROMPT, userMsg);
+      const parsed = extractJson(text);
+      setLineExplanation(parsed);
+    } catch (e) {
+      setExplainError(e.message);
+    } finally {
+      setExplainLoading(false);
+    }
+  }
+
+  async function handleOptimize() {
+    if (!apiKey) { setOptimizeError("Set your Gemini API key in Settings first."); setSettingsOpen(true); return; }
+    if (!currentDax.trim()) { setOptimizeError("Nothing to optimize yet — generate or paste DAX first."); return; }
+    setOptimizeLoading(true); setOptimizeError(null);
+    try {
+      const userMsg = buildCodeActionMessage(tables, measures, currentDax, "Optimize");
+      const text = await callGemini(apiKey, model, OPTIMIZE_SYSTEM_PROMPT, userMsg);
+      const parsed = extractJson(text);
+      setOptimized({ dax: (parsed.dax || "").trim(), changes: parsed.changes || [], notes: parsed.notes || "", estimatedImpact: parsed.estimatedImpact || "" });
+    } catch (e) {
+      setOptimizeError(e.message);
+    } finally {
+      setOptimizeLoading(false);
+    }
+  }
+
+  function applyOptimized() {
+    if (!optimized) return;
+    setCurrentDax(optimized.dax);
+    setActiveTab("dax");
+  }
+
+  async function handleFixError() {
+    if (!apiKey) { setErrorFixError("Set your Gemini API key in Settings first."); setSettingsOpen(true); return; }
+    if (!currentDax.trim()) { setErrorFixError("Paste or generate the failing DAX in the DAX tab first."); return; }
+    if (!errorMessageInput.trim()) { setErrorFixError("Paste the error message Power BI gave you."); return; }
+    setErrorFixLoading(true); setErrorFixError(null);
+    try {
+      const userMsg = buildErrorFixMessage(tables, measures, currentDax, errorMessageInput);
+      const text = await callGemini(apiKey, model, ERROR_FIXER_SYSTEM_PROMPT, userMsg);
+      const parsed = extractJson(text);
+      setErrorFixResult(parsed);
+    } catch (e) {
+      setErrorFixError(e.message);
+    } finally {
+      setErrorFixLoading(false);
+    }
+  }
+
+  function applyErrorFix() {
+    if (!errorFixResult || !errorFixResult.fixedDax) return;
+    setCurrentDax(errorFixResult.fixedDax);
+    setActiveTab("dax");
+  }
+
+  async function handleBulkUnderstand() {
+    if (!apiKey) { setBulkError("Set your Gemini API key in Settings first."); setSettingsOpen(true); return; }
+    const selected = measures.filter(m => bulkSelected.has(m.name));
+    if (!selected.length) { setBulkError("Select at least one measure first."); return; }
+    setBulkLoading(true); setBulkError(null);
+    try {
+      const userMsg = buildBulkUnderstandMessage(tables, measures, selected);
+      const text = await callGemini(apiKey, model, BULK_UNDERSTAND_SYSTEM_PROMPT, userMsg);
+      const parsed = extractJson(text);
+      setBulkResults(parsed.measures || []);
+    } catch (e) {
+      setBulkError(e.message);
+    } finally {
+      setBulkLoading(false);
+    }
+  }
+
+  function copyFullDef() {
+    const def = `${currentName || "Measure"} = ${currentDax}`;
+    navigator.clipboard.writeText(def).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
+  }
+
+  function downloadDax() {
+    const def = `${currentName || "Measure"} = ${currentDax}`;
+    const blob = new Blob([def], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(currentName || "measure").replace(/[^a-z0-9_-]+/gi, "_")}.dax`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // --- table/column/measure editing ---
+  function addTable() {
+    setTables(t => [...t, { id: uid(), name: `Table${t.length + 1}`, columns: [] }]);
+  }
+  function removeTable(tid) {
+    const removed = tables.find(x => x.id === tid);
+    setTables(t => t.filter(x => x.id !== tid));
+    if (removed) setSelectedFields(fields => fields.filter(f => f.table !== removed.name));
+  }
+  function renameTable(tid, name) {
+    const prev = tables.find(x => x.id === tid);
+    setTables(t => t.map(x => x.id === tid ? { ...x, name } : x));
+    if (prev && prev.name !== name) {
+      setSelectedFields(fields => fields.map(f => f.table === prev.name ? { ...f, table: name } : f));
+    }
+  }
+  function addColumn(tid) {
+    setTables(t => t.map(x => x.id === tid ? { ...x, columns: [...x.columns, { id: uid(), name: "NewColumn", type: "string" }] } : x));
+  }
+  function updateColumn(tid, cid, patch) {
+    const owner = tables.find(x => x.id === tid);
+    const prevCol = owner && owner.columns.find(c => c.id === cid);
+    setTables(t => t.map(x => x.id === tid ? { ...x, columns: x.columns.map(c => c.id === cid ? { ...c, ...patch } : c) } : x));
+    if (owner && prevCol && patch.name && patch.name !== prevCol.name) {
+      setSelectedFields(fields => fields.map(f => (f.table === owner.name && f.column === prevCol.name) ? { ...f, column: patch.name } : f));
+    }
+  }
+  function removeColumn(tid, cid) {
+    const owner = tables.find(x => x.id === tid);
+    const removedCol = owner && owner.columns.find(c => c.id === cid);
+    setTables(t => t.map(x => x.id === tid ? { ...x, columns: x.columns.filter(c => c.id !== cid) } : x));
+    if (owner && removedCol) setSelectedFields(fields => fields.filter(f => !(f.table === owner.name && f.column === removedCol.name)));
+  }
+  function addMeasure() {
+    setMeasures(m => [...m, { id: uid(), name: "New Measure", dax: "" }]);
+  }
+  function updateMeasure(mid, patch) {
+    setMeasures(m => m.map(x => x.id === mid ? { ...x, ...patch } : x));
+  }
+  function removeMeasure(mid) {
+    setMeasures(m => m.filter(x => x.id !== mid));
+  }
+
+  return (
+    <React.Fragment>
+      <div className="studio-topbar">
+        <div className="brand">
+          <a href="index.html" className="btn small ghost" style={{ marginRight: 4 }} title="Back to Power BI Studio">&larr; Studio</a>
+          <span className="dot" /> DAX Studio <small>Natural-language-to-DAX generation, optimization &amp; scoring</small>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="btn small" onClick={() => setPbixOpen(true)}>📊 Load from Power BI Desktop</button>
+          <button className="btn small" onClick={loadSample}>Load sample</button>
+          <button className="btn small" onClick={() => setSettingsOpen(true)}>Settings</button>
+        </div>
+      </div>
+      {pbixStatus && (
+        <div className="status-line" style={{ padding: "6px 18px 0" }}>
+          {pbixStatus} <button className="icon-btn" onClick={() => setPbixStatus(null)} style={{ marginLeft: 4 }}>✕</button>
+        </div>
+      )}
+
+      <div className="studio-layout">
+        <div className="col-left">
+          <div className="section-title">Tables &amp; columns <span className="count">({tables.length})</span></div>
+          {tables.map(t => (
+            <div className="table-group" key={t.id}>
+              <div className="table-group-head">
+                <input value={t.name} onChange={e => renameTable(t.id, e.target.value)} />
+                <button className="icon-btn" onClick={() => removeTable(t.id)} title="Remove table">✕</button>
+              </div>
+              {t.columns.map(c => (
+                <div className="col-row" key={c.id}>
+                  <input
+                    type="checkbox"
+                    checked={selectedFields.some(f => f.table === t.name && f.column === c.name)}
+                    onChange={() => toggleFieldSelection(t.name, c.name)}
+                    title="Focus DAX generation on this field"
+                  />
+                  <input value={c.name} onChange={e => updateColumn(t.id, c.id, { name: e.target.value })} />
+                  <select value={c.type} onChange={e => updateColumn(t.id, c.id, { type: e.target.value })}>
+                    {COL_TYPES.map(ty => <option key={ty} value={ty}>{ty}</option>)}
+                  </select>
+                  <button className="icon-btn" onClick={() => removeColumn(t.id, c.id)} title="Remove column">✕</button>
+                </div>
+              ))}
+              <button
+                className="add-row-btn"
+                onClick={() => {
+                  const hasCatalogMatch = pbixCatalog && pbixCatalog.tables.some(ct => ct.name === t.name);
+                  if (hasCatalogMatch) setAddColumnTableId(t.id);
+                  else addColumn(t.id);
+                }}
+              >+ Add column</button>
+            </div>
+          ))}
+          <button className="add-row-btn" onClick={() => setAddTableOpen(true)}>+ Add table</button>
+
+          <div className="section-title" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <span>Existing measures <span className="count">({measures.length})</span></span>
+            {measures.length > 0 && (
+              <button className="btn small ghost" style={{ textTransform: "none", letterSpacing: 0, fontWeight: 400 }} onClick={() => setMeasures(ms => ms.map(m => ({ ...m, dax: formatDax(m.dax) })))}>Format all</button>
+            )}
+          </div>
+          {measures.map(m => (
+            <div className="measure-row" key={m.id}>
+              <div className="m-fields">
+                <input value={m.name} onChange={e => updateMeasure(m.id, { name: e.target.value })} placeholder="Measure name" />
+                <textarea value={m.dax} onChange={e => updateMeasure(m.id, { dax: e.target.value })} placeholder="DAX expression" />
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <button className="icon-btn" onClick={() => updateMeasure(m.id, { dax: formatDax(m.dax) })} title="Format this measure's DAX">⚙</button>
+                <button className="icon-btn" onClick={() => removeMeasure(m.id)} title="Remove measure">✕</button>
+              </div>
+            </div>
+          ))}
+          <button
+            className="add-row-btn"
+            onClick={() => {
+              if (pbixCatalog && pbixCatalog.measures && pbixCatalog.measures.length) setAddMeasureOpen(true);
+              else addMeasure();
+            }}
+          >+ Add measure</button>
+
+          <div className="section-title">Generate</div>
+          <div className="gen-type-chips">
+            {GEN_TYPES.map(g => (
+              <button key={g.id} className={"chip" + (genType === g.id ? " active" : "")} onClick={() => setGenType(g.id)}>{g.label}</button>
+            ))}
+          </div>
+
+          {history.length > 0 && (
+            <React.Fragment>
+              <div className="section-title">History</div>
+              {history.map(h => (
+                <div key={h.id} className="history-item" onClick={() => { setCurrentName(h.title); setCurrentDax(h.dax); setActiveTab("dax"); }}>
+                  <span className="h-title">{h.title}</span>
+                  <span className="h-type" style={{ color: "var(--text-dim)" }}>{h.type}</span>
+                </div>
+              ))}
+            </React.Fragment>
+          )}
+        </div>
+
+        <div className="col-right">
+          <div className="prompt-bar">
+            {selectedFields.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginBottom: 10 }}>
+                <span style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--text-dim)", fontWeight: 600 }}>Focused on</span>
+                {selectedFields.map(f => (
+                  <span key={f.table + "." + f.column} className="chip active" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    {f.table}[{f.column}]
+                    <button className="icon-btn" style={{ padding: 0, fontSize: 11, color: "inherit" }} onClick={() => removeSelectedField(f.table, f.column)}>✕</button>
+                  </span>
+                ))}
+                <button className="btn small ghost" onClick={() => setSelectedFields([])}>Clear</button>
+              </div>
+            )}
+            <div className="prompt-row">
+              <textarea
+                value={prompt}
+                onChange={e => setPrompt(e.target.value)}
+                placeholder='e.g. "Year-over-year growth % of Total Sales" or "Running total of SalesAmount by OrderDate"'
+                onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleGenerate(); }}
+              />
+              <button className="btn primary" onClick={handleGenerate} disabled={genLoading} style={{ alignSelf: "flex-start" }}>
+                {genLoading ? "Generating..." : "Generate"}
+              </button>
+            </div>
+            {(genLoading || genError) && (
+              <div className={"status-line" + (genError ? " error" : "")}>
+                {genLoading && <span className="spinner" />}
+                <span>{genLoading ? "Calling Gemini..." : genError}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="tabs">
+            <button className={"tab" + (activeTab === "dax" ? " active" : "")} onClick={() => setActiveTab("dax")}>DAX</button>
+            <button className={"tab" + (activeTab === "explain" ? " active" : "")} onClick={() => setActiveTab("explain")}>Explain</button>
+            <button className={"tab" + (activeTab === "optimize" ? " active" : "")} onClick={() => setActiveTab("optimize")}>Optimize</button>
+            <button className={"tab" + (activeTab === "fixerror" ? " active" : "")} onClick={() => setActiveTab("fixerror")}>Fix Error</button>
+            <button className={"tab" + (activeTab === "checklist" ? " active" : "")} onClick={() => setActiveTab("checklist")}>
+              Checklist{lint.score !== null ? ` (${lint.score})` : ""}
+            </button>
+            <button className={"tab" + (activeTab === "result" ? " active" : "")} onClick={() => setActiveTab("result")}>Result</button>
+            <button className={"tab" + (activeTab === "dependencies" ? " active" : "")} onClick={() => setActiveTab("dependencies")}>Dependencies</button>
+            <button className={"tab" + (activeTab === "understand" ? " active" : "")} onClick={() => setActiveTab("understand")}>Understand</button>
+          </div>
+
+          <div className="content-area">
+            {activeTab === "dax" && (
+              !currentDax && !currentName ? (
+                <div className="empty-state">Describe what you want above, or click <code style={{ background: "var(--panel-2)", padding: "1px 5px", borderRadius: 4 }}>Load sample</code> to see a worked example.</div>
+              ) : (
+                <React.Fragment>
+                  <div className="name-row">
+                    <label>Name</label>
+                    <input value={currentName} onChange={e => setCurrentName(e.target.value)} placeholder="Measure / column name" />
+                  </div>
+                  <textarea
+                    className="code-editor"
+                    value={currentDax}
+                    onChange={e => setCurrentDax(e.target.value)}
+                    spellCheck={false}
+                  />
+                  <div className="code-actions">
+                    <button className="btn small primary" onClick={copyFullDef}>{copied ? "Copied!" : "Copy full definition"}</button>
+                    <button className="btn small" onClick={() => setCurrentDax(d => formatDax(d))}>Format</button>
+                    <button className="btn small" onClick={downloadDax}>Download .dax</button>
+                    <span style={{ fontSize: 12, color: "var(--text-dim)" }}>Copies as <code>{"Name = expression"}</code>, ready to paste into Power BI's measure editor.</span>
+                  </div>
+                </React.Fragment>
+              )
+            )}
+
+            {activeTab === "explain" && (
+              <React.Fragment>
+                <div className="code-actions" style={{ marginTop: 0, marginBottom: 12 }}>
+                  <button className="btn small primary" onClick={handleExplain} disabled={explainLoading}>
+                    {explainLoading ? "Explaining..." : "Explain line by line"}
+                  </button>
+                  {explainError && <span className="status-line error">{explainError}</span>}
+                </div>
+
+                {lineExplanation ? (
+                  <React.Fragment>
+                    <div className="explain-panel" style={{ marginBottom: 16 }}>{lineExplanation.summary}</div>
+
+                    <div className="full-def-label" style={{ marginTop: 0 }}>Line by line</div>
+                    <div className="line-explain-table">
+                      {formatDax(currentDax).split("\n").map((codeLine, i) => {
+                        const lineNum = i + 1;
+                        const note = (lineExplanation.lines || []).find(l => l.line === lineNum);
+                        return (
+                          <div className="line-explain-row" key={i}>
+                            <pre className="line-explain-num">{lineNum}</pre>
+                            <pre className="line-explain-code">{codeLine}</pre>
+                            <div className={"line-explain-note" + (note ? "" : " muted")}>{note ? note.explanation : "—"}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {lineExplanation.executionFlow && (
+                      <React.Fragment>
+                        <div className="full-def-label">Execution flow</div>
+                        <div className="explain-panel" style={{ marginBottom: 16 }}>{lineExplanation.executionFlow}</div>
+                      </React.Fragment>
+                    )}
+
+                    {lineExplanation.assumptions && lineExplanation.assumptions.length > 0 && (
+                      <React.Fragment>
+                        <div className="full-def-label">Assumptions &amp; dependencies</div>
+                        <ul className="changes-list">
+                          {lineExplanation.assumptions.map((a, i) => <li key={i}>{a}</li>)}
+                        </ul>
+                      </React.Fragment>
+                    )}
+                  </React.Fragment>
+                ) : explanation ? (
+                  <React.Fragment>
+                    <div className="explain-panel" style={{ marginBottom: 12 }}>{explanation}</div>
+                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>That's the quick summary from generation — click "Explain line by line" above for a full per-line breakdown.</div>
+                  </React.Fragment>
+                ) : (
+                  <div className="empty-state">No explanation yet — generate DAX, or paste your own into the DAX tab and click "Explain line by line".</div>
+                )}
+              </React.Fragment>
+            )}
+
+            {activeTab === "optimize" && (
+              <React.Fragment>
+                <div className="code-actions" style={{ marginTop: 0, marginBottom: 12 }}>
+                  <button className="btn small primary" onClick={handleOptimize} disabled={optimizeLoading}>
+                    {optimizeLoading ? "Optimizing..." : "Suggest optimization"}
+                  </button>
+                  {optimizeError && <span className="status-line error">{optimizeError}</span>}
+                </div>
+                {optimized ? (
+                  <React.Fragment>
+                    <pre className="code-block">{optimized.dax}</pre>
+                    <div className="code-actions">
+                      <button className="btn small primary" onClick={applyOptimized}>Apply to DAX tab</button>
+                      {optimized.estimatedImpact && (
+                        <span
+                          className={"lint-item " + (/^high/i.test(optimized.estimatedImpact) ? "warn" : /^none/i.test(optimized.estimatedImpact) ? "ok" : "info")}
+                          style={{ display: "inline-flex", marginTop: 0 }}
+                        >
+                          Estimated impact: {optimized.estimatedImpact}
+                        </span>
+                      )}
+                    </div>
+                    {optimized.changes.length > 0 && (
+                      <ul className="changes-list">
+                        {optimized.changes.map((c, i) => <li key={i}>{c}</li>)}
+                      </ul>
+                    )}
+                    {optimized.notes && <div className="opt-notes">{optimized.notes}</div>}
+                  </React.Fragment>
+                ) : (
+                  <div className="empty-state">No optimization run yet — click "Suggest optimization" to have Gemini rewrite the current DAX for performance.</div>
+                )}
+              </React.Fragment>
+            )}
+
+            {activeTab === "fixerror" && (
+              <React.Fragment>
+                <div className="name-row" style={{ alignItems: "flex-start" }}>
+                  <label style={{ marginTop: 8, flexShrink: 0 }}>Error message</label>
+                  <textarea
+                    value={errorMessageInput}
+                    onChange={e => setErrorMessageInput(e.target.value)}
+                    placeholder='Paste the exact error Power BI showed, e.g. "A single value for column X cannot be determined."'
+                    style={{ flex: 1, minHeight: 70, background: "var(--panel-2)", border: "1px solid var(--border)", color: "var(--text)", borderRadius: 6, padding: "8px 10px", fontSize: 12.5, fontFamily: "var(--mono)", resize: "vertical" }}
+                  />
+                </div>
+                <div className="code-actions" style={{ marginTop: 10, marginBottom: 12 }}>
+                  <button className="btn small primary" onClick={handleFixError} disabled={errorFixLoading}>
+                    {errorFixLoading ? "Diagnosing..." : "Diagnose & fix"}
+                  </button>
+                  {errorFixError && <span className="status-line error">{errorFixError}</span>}
+                </div>
+
+                {errorFixResult ? (
+                  <React.Fragment>
+                    {!!errorFixResult.problemLine && (
+                      <div className="lint-item warn" style={{ marginBottom: 10 }}>
+                        <span>⚠</span>
+                        <span>Most likely caused by <strong>line {errorFixResult.problemLine}</strong> (see the DAX tab, or Format first so line numbers line up).</span>
+                      </div>
+                    )}
+                    <div className="full-def-label" style={{ marginTop: 0 }}>Root cause</div>
+                    <div className="explain-panel" style={{ marginBottom: 16 }}>{errorFixResult.rootCause}</div>
+
+                    <div className="full-def-label">Corrected DAX</div>
+                    <pre className="code-block">{errorFixResult.fixedDax}</pre>
+                    <div className="code-actions">
+                      <button className="btn small primary" onClick={applyErrorFix}>Apply to DAX tab</button>
+                    </div>
+                    {errorFixResult.explanationOfFix && (
+                      <div style={{ fontSize: 12.5, color: "var(--text-dim)", marginTop: 8, lineHeight: 1.6 }}>{errorFixResult.explanationOfFix}</div>
+                    )}
+
+                    {errorFixResult.preventionTips && errorFixResult.preventionTips.length > 0 && (
+                      <React.Fragment>
+                        <div className="full-def-label">Prevention tips</div>
+                        <ul className="changes-list">
+                          {errorFixResult.preventionTips.map((t, i) => <li key={i}>{t}</li>)}
+                        </ul>
+                      </React.Fragment>
+                    )}
+                  </React.Fragment>
+                ) : (
+                  <div className="empty-state">Paste the error message Power BI gave you for the DAX currently in the DAX tab, then click "Diagnose &amp; fix".</div>
+                )}
+              </React.Fragment>
+            )}
+
+            {activeTab === "checklist" && (
+              <React.Fragment>
+                {lint.score !== null && (
+                  <div className="score-row">
+                    <div className={"score-badge " + scoreClass(lint.score)}>{lint.score}</div>
+                    <div className="score-label">
+                      <strong>{scoreLabel(lint.score)}</strong>
+                      Heuristic best-practice score for the DAX currently in the editor
+                    </div>
+                  </div>
+                )}
+                <div className="score-caveat">This checklist runs entirely in your browser with pattern matching — it isn't measured against your real model or VertiPaq engine, so treat it as a starting point, not a guarantee.</div>
+                <div className="lint-panel">
+                  {lint.items.map((it, i) => (
+                    <div key={i} className={"lint-item " + it.level}>
+                      <span>{it.level === "ok" ? "✓" : it.level === "warn" ? "⚠" : it.level === "error" ? "✕" : "ℹ"}</span>
+                      <span>{it.msg}</span>
+                    </div>
+                  ))}
+                </div>
+              </React.Fragment>
+            )}
+
+            {activeTab === "result" && (
+              <React.Fragment>
+                {!pbixConnectedId ? (
+                  <div className="empty-state">Connect to Power BI Desktop first (use "Load from Power BI Desktop" or "+ Add table") to evaluate this measure against your real data.</div>
+                ) : !currentDax.trim() ? (
+                  <div className="empty-state">Generate or write a DAX expression in the DAX tab first.</div>
+                ) : (
+                  <React.Fragment>
+                    <div className="name-row">
+                      <label>Home table</label>
+                      <select
+                        value={measureTable || (tables[0] && tables[0].name) || ""}
+                        onChange={e => setMeasureTable(e.target.value)}
+                        style={{ maxWidth: 220 }}
+                      >
+                        {tables.map(t => <option key={t.id} value={t.name}>{t.name}</option>)}
+                      </select>
+                      <button className="btn small primary" onClick={runResult} disabled={resultLoading} style={{ marginLeft: 8, flexShrink: 0 }}>
+                        {resultLoading ? "Running..." : "Run"}
+                      </button>
+                    </div>
+
+                    <div className="full-def-label" style={{ margin: "14px 0 6px" }}>Break down by</div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginBottom: 10 }}>
+                      {resultColumns.map(c => {
+                        const unrelated = !resultDiagnostics.reachable.has(c.table);
+                        return (
+                          <span
+                            key={c.table + "." + c.column}
+                            className={"chip active"}
+                            title={unrelated ? "No active relationship found back to this measure's table(s) — may not filter the result." : undefined}
+                            style={{ display: "inline-flex", alignItems: "center", gap: 6, borderColor: unrelated ? "var(--warn)" : undefined, color: unrelated ? "var(--warn)" : undefined }}
+                          >
+                            {unrelated ? "⚠ " : ""}{c.table}[{c.column}]
+                            <button className="icon-btn" style={{ padding: 0, fontSize: 11, color: "inherit" }} onClick={() => removeResultColumn(c.table, c.column)}>✕</button>
+                          </span>
+                        );
+                      })}
+                      <select
+                        value=""
+                        onChange={e => {
+                          const [t, c] = e.target.value.split("||");
+                          if (t && c) addResultColumn(t, c);
+                        }}
+                        style={{ width: "auto", minWidth: 160 }}
+                      >
+                        <option value="">+ Add column...</option>
+                        {tables.flatMap(t => t.columns
+                          .filter(c => !resultColumns.some(rc => rc.table === t.name && rc.column === c.name))
+                          .map(c => (
+                            <option key={t.name + "." + c.name} value={`${t.name}||${c.name}`}>
+                              {t.name}[{c.name}]{resultDiagnostics.reachable.has(t.name) ? "" : " (no active relationship)"}
+                            </option>
+                          )))}
+                      </select>
+                    </div>
+
+                    {resultDiagnostics.unrelatedColumns.length > 0 && (
+                      <div className="lint-item warn" style={{ marginBottom: 8 }}>
+                        <span>⚠</span>
+                        <span>
+                          {resultDiagnostics.unrelatedColumns.map(c => `${c.table}[${c.column}]`).join(", ")} {resultDiagnostics.unrelatedColumns.length === 1 ? "has" : "have"} no active relationship back to{" "}
+                          {resultDiagnostics.referencedTables.length ? resultDiagnostics.referencedTables.join(", ") : "this measure's table"} — breaking down by it will likely repeat the same total for every row instead of actually filtering.
+                        </span>
+                      </div>
+                    )}
+                    {resultDiagnostics.overridePatterns.length > 0 && (
+                      <div className="lint-item info" style={{ marginBottom: 8 }}>
+                        <span>ℹ</span>
+                        <span>This measure uses {resultDiagnostics.overridePatterns.join(", ")} — that can intentionally override filters, which is another reason a breakdown column might show the same value for every row even with a valid relationship.</span>
+                      </div>
+                    )}
+
+                    {resultError && <div className="status-line error" style={{ marginBottom: 10 }}>{resultError}</div>}
+                    {resultLoading && <div className="status-line"><span className="spinner" /> Running query against your model...</div>}
+
+                    {resultData && !resultLoading && (
+                      <React.Fragment>
+                        <div style={{ overflow: "auto", border: "1px solid var(--border)", borderRadius: 8, maxHeight: 420 }}>
+                          <table className="result-table">
+                            <thead>
+                              <tr>{resultData.columns.map(c => <th key={c}>{c}</th>)}</tr>
+                            </thead>
+                            <tbody>
+                              {resultData.rows.map((row, i) => (
+                                <tr key={i}>
+                                  {resultData.columns.map(c => <td key={c}>{formatResultValue(row[c])}</td>)}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                        <div className="status-line" style={{ marginTop: 8 }}>
+                          {resultData.rows.length} row{resultData.rows.length === 1 ? "" : "s"}{resultData.truncated ? " (truncated — more are available)" : ""}
+                        </div>
+                      </React.Fragment>
+                    )}
+
+    {!resultData && !resultLoading && !resultError && (
+                      <div className="empty-state">Click Run to evaluate this measure against your connected model.</div>
+                    )}
+                  </React.Fragment>
+                )}
+              </React.Fragment>
+            )}
+
+            {activeTab === "dependencies" && (() => {
+              if (measures.length === 0) {
+                return <div className="empty-state">Add some measures first (left panel) to analyze their dependencies.</div>;
+              }
+              const graph = buildDependencyGraph(measures);
+              const filtered = measures.filter(m => m.name.toLowerCase().includes(depSearch.toLowerCase()));
+              const effectiveSelected = depSelectedMeasure && measures.some(m => m.name === depSelectedMeasure) ? depSelectedMeasure : measures[0].name;
+              const upstream = collectChain(effectiveSelected, graph, "up", 6);
+              const downstream = collectChain(effectiveSelected, graph, "down", 6);
+              const hasCycle = graph.cycles.has(effectiveSelected);
+              const anyCycles = graph.cycles.size > 0;
+              return (
+                <React.Fragment>
+                  {anyCycles && (
+                    <div className="lint-item error" style={{ marginBottom: 12 }}>
+                      <span>✕</span>
+                      <span>Circular reference(s) detected among: {Array.from(graph.cycles).join(", ")}.</span>
+                    </div>
+                  )}
+                  <div style={{ display: "flex", gap: 18 }}>
+                    <div style={{ width: 220, flexShrink: 0 }}>
+                      <input
+                        type="text" placeholder="Search measures..." value={depSearch} onChange={e => setDepSearch(e.target.value)}
+                        style={{ width: "100%", background: "var(--panel-2)", border: "1px solid var(--border)", color: "var(--text)", borderRadius: 6, padding: "7px 9px", fontSize: 12.5, marginBottom: 8 }}
+                      />
+                      <div style={{ maxHeight: 440, overflowY: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
+                        {filtered.map(m => {
+                          const depCount = (graph.dependsOn.get(m.name) || []).length;
+                          const usedByCount = (graph.referencedBy.get(m.name) || []).length;
+                          const cyc = graph.cycles.has(m.name);
+                          return (
+                            <button
+                              key={m.name}
+                              className={"btn small" + (m.name === effectiveSelected ? " primary" : " ghost")}
+                              style={{ textAlign: "left", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, padding: "6px 9px" }}
+                              onClick={() => setDepSelectedMeasure(m.name)}
+                            >
+                              <span>{cyc ? "⚠ " : ""}{m.name}</span>
+                              <span style={{ fontSize: 10.5, opacity: 0.75 }}>{depCount} deps · {usedByCount} used by</span>
+                            </button>
+                          );
+                        })}
+                        {filtered.length === 0 && <div className="empty-state" style={{ padding: "10px 0" }}>No measures match "{depSearch}".</div>}
+                      </div>
+                    </div>
+
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      {hasCycle && (
+                        <div className="lint-item error" style={{ marginBottom: 12 }}>
+                          <span>✕</span>
+                          <span>This measure is part of a circular reference chain — trace the lists below to find the loop.</span>
+                        </div>
+                      )}
+                      <div style={{ display: "flex", gap: 24, marginBottom: 18, flexWrap: "wrap" }}>
+                        <div style={{ flex: "1 1 220px" }}>
+                          <div className="full-def-label" style={{ marginTop: 0 }}>Depends on ({upstream.length})</div>
+                          {upstream.length === 0 ? (
+                            <div className="empty-state" style={{ padding: "10px 0" }}>No measure dependencies — only tables/columns.</div>
+                          ) : (
+                            <ul className="changes-list">
+                              {upstream.map((u, i) => <li key={i} style={{ paddingLeft: (u.depth - 1) * 14 }}>{u.name}</li>)}
+                            </ul>
+                          )}
+                        </div>
+                        <div style={{ flex: "1 1 220px" }}>
+                          <div className="full-def-label" style={{ marginTop: 0 }}>Used by ({downstream.length})</div>
+                          {downstream.length === 0 ? (
+                            <div className="empty-state" style={{ padding: "10px 0" }}>Nothing else references this measure yet — changing it is low-risk.</div>
+                          ) : (
+                            <ul className="changes-list">
+                              {downstream.map((d, i) => <li key={i} style={{ paddingLeft: (d.depth - 1) * 14 }}>{d.name}</li>)}
+                            </ul>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="full-def-label">Diagram</div>
+                      <DependencyDiagram
+                        selected={effectiveSelected}
+                        upstreamDirect={graph.dependsOn.get(effectiveSelected) || []}
+                        downstreamDirect={graph.referencedBy.get(effectiveSelected) || []}
+                      />
+                    </div>
+                  </div>
+                </React.Fragment>
+              );
+            })()}
+
+            {activeTab === "understand" && (
+              <React.Fragment>
+                {measures.length === 0 ? (
+                  <div className="empty-state">Add some measures first (left panel), then select which ones to have AI explain in bulk.</div>
+                ) : (
+                  <React.Fragment>
+                    {bulkDuplicates.length > 0 && (
+                      <div className="lint-item info" style={{ marginBottom: 12 }}>
+                        <span>ℹ</span>
+                        <span>
+                          {bulkDuplicates.length} group{bulkDuplicates.length === 1 ? "" : "s"} of measures share identical DAX: {bulkDuplicates.map(g => "[" + g.join(", ") + "]").join("; ")} — consider consolidating.
+                        </span>
+                      </div>
+                    )}
+
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                      <label style={{ fontSize: 12, color: "var(--text-dim)" }}>{bulkSelected.size} of {measures.length} selected</label>
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <button className="btn small ghost" onClick={() => setBulkSelected(new Set(measures.map(m => m.name)))}>Select all</button>
+                        <button className="btn small ghost" onClick={() => setBulkSelected(new Set())}>None</button>
+                      </div>
+                    </div>
+                    <div style={{ maxHeight: 180, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 6, padding: 8, marginBottom: 10 }}>
+                      {measures.map(m => (
+                        <label key={m.name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, padding: "4px 2px", cursor: "pointer" }}>
+                          <input
+                            type="checkbox"
+                            checked={bulkSelected.has(m.name)}
+                            onChange={() => setBulkSelected(s => {
+                              const next = new Set(s);
+                              if (next.has(m.name)) next.delete(m.name); else next.add(m.name);
+                              return next;
+                            })}
+                          />
+                          <span>{m.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {bulkSelected.size > 25 && (
+                      <div className="lint-item warn" style={{ marginBottom: 10 }}>
+                        <span>⚠</span>
+                        <span>{bulkSelected.size} measures selected — large batches can be slow or hit response-size limits. Consider running in smaller batches.</span>
+                      </div>
+                    )}
+
+                    <div className="code-actions" style={{ marginTop: 0, marginBottom: 12 }}>
+                      <button className="btn small primary" onClick={handleBulkUnderstand} disabled={bulkLoading || bulkSelected.size === 0}>
+                        {bulkLoading ? "Analyzing..." : `Analyze ${bulkSelected.size || ""} selected`}
+                      </button>
+                      {bulkError && <span className="status-line error">{bulkError}</span>}
+                    </div>
+
+                    {bulkResults && bulkResults.length > 0 ? (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                        {bulkResults.map((r, i) => (
+                          <div className="table-card" key={i} style={{ background: "var(--panel-2)", border: "1px solid var(--border)", borderRadius: 10, padding: "14px 16px" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                              <strong style={{ fontSize: 13.5 }}>{r.name}</strong>
+                              {r.namingSuggestion && (
+                                <button
+                                  className="btn small ghost"
+                                  title={`Rename to "${r.namingSuggestion}"`}
+                                  onClick={() => {
+                                    const target = measures.find(m => m.name === r.name);
+                                    if (target) updateMeasure(target.id, { name: r.namingSuggestion });
+                                  }}
+                                >
+                                  Rename to "{r.namingSuggestion}"
+                                </button>
+                              )}
+                            </div>
+                            <div style={{ fontSize: 12.5, color: "var(--text)", marginBottom: 4 }}><strong style={{ color: "var(--text-dim)", fontWeight: 600 }}>Purpose: </strong>{r.purpose}</div>
+                            <div style={{ fontSize: 12.5, color: "var(--text)", marginBottom: 4 }}><strong style={{ color: "var(--text-dim)", fontWeight: 600 }}>Logic: </strong>{r.logic}</div>
+                            <div style={{ fontSize: 12.5, color: "var(--text)", marginBottom: 4 }}><strong style={{ color: "var(--text-dim)", fontWeight: 600 }}>Business meaning: </strong>{r.businessMeaning}</div>
+                            {r.dependencies && r.dependencies.length > 0 && (
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "8px 0 4px" }}>
+                                {r.dependencies.map((d, j) => <span key={j} className="chip active" style={{ fontSize: 11 }}>{d}</span>)}
+                              </div>
+                            )}
+                            {r.optimizationSuggestions && r.optimizationSuggestions.length > 0 && (
+                              <ul className="changes-list" style={{ marginTop: 8 }}>
+                                {r.optimizationSuggestions.map((s, j) => <li key={j}>{s}</li>)}
+                              </ul>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      !bulkLoading && <div className="empty-state">Select measures above and click "Analyze" for AI-written purpose, logic, dependencies, optimization ideas, and business meaning per measure.</div>
+                    )}
+                  </React.Fragment>
+                )}
+              </React.Fragment>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {settingsOpen && (
+        <SettingsModal apiKey={apiKey} model={model} onSave={saveSettings} onClose={() => setSettingsOpen(false)} />
+      )}
+      {pbixOpen && (
+        <PbixModal
+          hasExistingSchema={tables.length > 0 || measures.length > 0}
+          onLoaded={handlePbixLoaded}
+          onClose={() => setPbixOpen(false)}
+        />
+      )}
+      {addTableOpen && (
+        <AddTableModal
+          catalog={pbixCatalog}
+          catalogTitle={pbixCatalogTitle}
+          existingTableNames={tables.map(t => t.name)}
+          onConnect={handleCatalogConnected}
+          onAdd={addFromCatalog}
+          onAddBlank={addTable}
+          onClose={() => setAddTableOpen(false)}
+        />
+      )}
+      {addColumnTableId && (() => {
+        const targetTable = tables.find(x => x.id === addColumnTableId);
+        const catTable = targetTable && pbixCatalog && pbixCatalog.tables.find(ct => ct.name === targetTable.name);
+        if (!targetTable || !catTable) return null;
+        return (
+          <AddColumnsModal
+            tableName={targetTable.name}
+            catalogTable={catTable}
+            existingColumnNames={targetTable.columns.map(c => c.name)}
+            onAdd={colNames => addColumnsFromCatalog(addColumnTableId, colNames)}
+            onAddBlank={() => addColumn(addColumnTableId)}
+            onClose={() => setAddColumnTableId(null)}
+          />
+        );
+      })()}
+      {addMeasureOpen && (
+        <AddMeasureModal
+          catalogMeasures={(pbixCatalog && pbixCatalog.measures) || []}
+          existingNames={measures.map(m => m.name)}
+          onAdd={addMeasuresFromCatalog}
+          onAddBlank={addMeasure}
+          onClose={() => setAddMeasureOpen(false)}
+        />
+      )}
+    </React.Fragment>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+<script src="shared/shell.js"></script>
+<script>initShell("dax-studio");</script>
+<script>
+(function () {
+  var src = document.getElementById("app-source").textContent;
+  var out = Babel.transform(src, { presets: [["react", { runtime: "classic" }]] }).code;
+  (0, eval)(out);
+})();
+</script>
+</body>
+</html>

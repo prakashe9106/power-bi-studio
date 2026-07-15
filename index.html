@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Power BI Studio</title>
+<link rel="stylesheet" href="shared/shell.css" />
+<style>
+  .ai-chat-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; max-width: 760px; }
+  .ai-chat-row { display: flex; gap: 8px; }
+  .ai-chat-row textarea {
+    flex: 1; resize: none; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 10px 12px; font-size: 13.5px; line-height: 1.4; min-height: 44px; max-height: 140px; font-family: var(--sans);
+  }
+  .ai-chat-row textarea:focus { outline: none; border-color: var(--accent); }
+  .ai-chat-hint { margin-top: 10px; font-size: 12px; color: var(--text-dim); }
+  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); margin: 30px 0 4px; font-weight: 600; }
+  .section-title:first-of-type { margin-top: 0; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="shell-sidebar" id="shell-sidebar"></div>
+  <div class="shell-main">
+    <div class="shell-header">
+      <span class="badge-live">AI Workspace</span>
+      <h1>Power BI Studio</h1>
+      <p>An AI-powered end-to-end development environment for Power BI &mdash; data modeling, DAX, Power Query, Deneb, documentation, performance analysis, collaboration, and deployment, unified in one place.</p>
+    </div>
+    <div class="shell-body">
+      <div class="section-title">Ask the workspace</div>
+      <div class="ai-chat-box">
+        <div class="ai-chat-row">
+          <textarea placeholder="e.g. &quot;Analyze this dataset and suggest a star schema&quot; or &quot;Write a DAX measure for YoY growth&quot;"></textarea>
+          <button class="btn primary" style="align-self: flex-start;">Ask</button>
+        </div>
+        <div class="ai-chat-hint">This chat routes you to the right studio module. Full AI routing isn't wired up yet &mdash; use the quick actions below in the meantime.</div>
+      </div>
+
+      <div class="section-title">Quick actions</div>
+      <div class="quick-grid" id="quick-actions"></div>
+    </div>
+  </div>
+</div>
+<script src="shared/shell.js"></script>
+<script>
+  initShell("ai-workspace");
+
+  var QUICK_ACTIONS = [
+    { file: "dataset-analyzer.html", icon: "🗂️", title: "Analyze a dataset", desc: "Upload data, detect fact/dimension tables, keys, and relationships.", live: true },
+    { file: "model-designer.html", icon: "🔗", title: "Design a model", desc: "Visual relationship designer with star-schema recommendations." },
+    { file: "dax-studio.html", icon: "ƒx", title: "Generate DAX", desc: "Natural-language-to-DAX with optimization and scoring.", live: true },
+    { file: "deneb-studio.html", icon: "📈", title: "Build a Deneb chart", desc: "Prompt-to-Vega-Lite spec generation with live preview.", live: true },
+    { file: "dashboard-designer.html", icon: "🧱", title: "Lay out a dashboard", desc: "AI-assisted responsive dashboard templates." },
+    { file: "documentation-generator.html", icon: "📄", title: "Generate documentation", desc: "Functional specs, data dictionary, measure catalog." },
+    { file: "performance-analyzer.html", icon: "⚡", title: "Analyze performance", desc: "Find slow DAX, unused objects, high-cardinality columns." },
+    { file: "ai-report-builder.html", icon: "🤖", title: "Auto-build a report", desc: "Generate models, measures, dashboards from a dataset." }
+  ];
+
+  document.getElementById("quick-actions").innerHTML = QUICK_ACTIONS.map(function (a) {
+    var liveTag = a.live ? ' <span style="color: var(--accent-2); font-size: 10px; font-weight: 700; text-transform: uppercase;">&bull; live</span>' : '';
+    return '<a class="quick-card" href="' + a.file + '">' +
+      '<span class="qc-icon">' + a.icon + '</span>' +
+      '<span class="qc-title">' + a.title + liveTag + '</span>' +
+      '<span class="qc-desc">' + a.desc + '</span>' +
+      '</a>';
+  }).join("");
+</script>
+</body>
+</html>

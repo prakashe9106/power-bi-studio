@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dataset Analyzer - Power BI Studio</title>
+<link rel="stylesheet" href="shared/shell.css" />
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  #root { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+  button { font-family: var(--sans); cursor: pointer; }
+  input, select, textarea { font-family: var(--sans); }
+
+  .btn.small { padding: 4px 9px; font-size: 12px; }
+  .btn.ghost { background: transparent; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .studio-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px; border-bottom: 1px solid var(--border); background: var(--panel);
+    flex-shrink: 0; gap: 12px; flex-wrap: wrap;
+  }
+  .studio-topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+  .studio-topbar .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+  .studio-topbar .brand small { color: var(--text-dim); font-weight: 400; margin-left: 6px; }
+
+  .studio-body { flex: 1; overflow-y: auto; padding: 22px 26px 60px; }
+  .studio-body-inner { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
+
+  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); font-weight: 600; margin: 0 0 10px; }
+
+  .upload-zone {
+    border: 2px dashed var(--border); border-radius: 12px; padding: 28px; text-align: center;
+    color: var(--text-dim); background: var(--panel); transition: border-color .15s, background .15s; cursor: pointer;
+  }
+  .upload-zone.drag-over { border-color: var(--accent); background: rgba(110,168,254,0.06); color: var(--text); }
+  .upload-zone .uz-icon { font-size: 26px; margin-bottom: 8px; }
+  .upload-zone .uz-hint { font-size: 12px; margin-top: 6px; }
+
+  .file-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .file-chip {
+    display: inline-flex; align-items: center; gap: 8px; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 6px 5px 12px; font-size: 12px; color: var(--text-dim);
+  }
+  .file-chip button { background: transparent; border: none; color: var(--text-dim); font-size: 13px; padding: 3px 7px; border-radius: 999px; }
+  .file-chip button:hover { color: var(--danger); background: rgba(239,100,97,0.1); }
+
+  .stat-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .stat-tile { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; min-width: 130px; }
+  .stat-tile .st-num { font-size: 22px; font-weight: 700; }
+  .stat-tile .st-label { font-size: 11.5px; color: var(--text-dim); margin-top: 2px; }
+
+  .table-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .table-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .table-card-head h3 { margin: 0; font-size: 15px; flex: 1; }
+  .role-badge { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 3px 9px; border-radius: 999px; flex-shrink: 0; }
+  .role-badge.fact { background: rgba(110,168,254,0.12); color: var(--accent); }
+  .role-badge.dimension { background: rgba(88,196,139,0.12); color: var(--accent-2); }
+  .role-badge.unknown { background: var(--panel-2); color: var(--text-dim); }
+  .table-card-meta { font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+  .table-card-reason { font-size: 11.5px; color: var(--text-dim); font-style: italic; margin-bottom: 12px; }
+
+  .col-stat-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .col-stat-table th, .col-stat-table td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .col-stat-table th { color: var(--text-dim); font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .col-stat-table td.sample { color: var(--text-dim); white-space: normal; max-width: 260px; }
+  .pk-tag { font-size: 10px; font-weight: 700; color: var(--accent-2); border: 1px solid var(--accent-2); border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
+  .fk-tag { font-size: 10px; font-weight: 700; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
+
+  .rel-item { display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 9px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; }
+  .rel-item .rel-arrow { color: var(--accent); font-weight: 700; }
+  .rel-item .rel-overlap { margin-left: auto; color: var(--text-dim); font-size: 11px; flex-shrink: 0; }
+
+  .lint-panel { display: flex; flex-direction: column; gap: 6px; }
+  .lint-item { font-size: 12.5px; padding: 7px 10px; border-radius: 6px; display: flex; gap: 8px; align-items: flex-start; }
+  .lint-item.ok { background: rgba(88,196,139,0.08); color: var(--accent-2); }
+  .lint-item.info { background: rgba(110,168,254,0.08); color: var(--accent); }
+  .lint-item.warn { background: rgba(226,185,59,0.08); color: var(--warn); }
+  .lint-item.error { background: rgba(239,100,97,0.08); color: var(--danger); }
+
+  .insights-panel { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; font-size: 13.5px; line-height: 1.7; }
+  .insights-suggestions { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .insights-suggestions li { font-size: 13px; color: var(--text-dim); display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
+  .insights-suggestions li::before { content: "\2192"; color: var(--accent-2); font-weight: 700; }
+  .role-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .role-pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); }
+
+  .status-line { font-size: 12px; color: var(--text-dim); display: flex; align-items: center; gap: 8px; }
+  .status-line.error { color: var(--danger); }
+  .spinner { width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; z-index: 50; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 22px; width: 420px; max-width: 90vw; }
+  .modal h3 { margin: 0 0 4px; font-size: 15px; }
+  .modal p { color: var(--text-dim); font-size: 12.5px; line-height: 1.5; margin: 6px 0 16px; }
+  .modal label { font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 5px; }
+  .modal input[type=text], .modal input[type=password], .modal select {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; padding: 9px 10px; font-size: 13px; margin-bottom: 14px;
+  }
+  .key-row { display: flex; gap: 6px; }
+  .key-row input { flex: 1; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+  .empty-state { color: var(--text-dim); font-size: 13.5px; padding: 30px 10px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="shell-sidebar" id="shell-sidebar"></div>
+  <div id="root"></div>
+</div>
+
+<script type="text/plain" id="app-source">
+const { useState, useEffect, useMemo, useRef } = React;
+const PBIX_BRIDGE_URL = "http://localhost:51120";
+const MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-pro-latest"];
+const MAX_ROWS_PER_TABLE = 50000;
+
+function uid() { return Math.random().toString(36).slice(2, 9); }
+
+// ---- CSV parsing (handles quoted fields with embedded commas/newlines/escaped quotes) ----
+function parseCSV(text) {
+  const rows = [];
+  let row = [], field = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += ch;
+    } else {
+      if (ch === '"') inQuotes = true;
+      else if (ch === ',') { row.push(field); field = ""; }
+      else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ""; }
+      else if (ch === '\r') { /* skip */ }
+      else field += ch;
+    }
+  }
+  if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+  if (!rows.length) return { headers: [], rows: [] };
+  const headers = rows[0].map(h => String(h).trim());
+  const dataRows = rows.slice(1).filter(r => r.some(c => String(c).trim() !== ""));
+  return { headers, rows: dataRows };
+}
+
+// ---- Column type inference + per-column stats ----
+function inferColumnType(values) {
+  const nonEmpty = values.filter(v => v !== null && v !== undefined && String(v).trim() !== "");
+  if (nonEmpty.length === 0) return { type: "string", parseRate: 0 };
+  let numOk = 0, dateOk = 0;
+  nonEmpty.forEach(v => {
+    const s = String(v).trim();
+    const numeric = s.replace(/[,$%]/g, "");
+    if (/^-?\d+(\.\d+)?$/.test(numeric)) numOk++;
+    else if (/\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}/.test(s) && !isNaN(Date.parse(s))) dateOk++;
+  });
+  const numRate = numOk / nonEmpty.length;
+  const dateRate = dateOk / nonEmpty.length;
+  const distinct = new Set(nonEmpty.map(v => String(v).trim().toLowerCase()));
+  if (distinct.size <= 2 && nonEmpty.every(v => /^(true|false|yes|no|y|n)$/i.test(String(v).trim()))) {
+    return { type: "boolean", parseRate: 1 };
+  }
+  if (numRate >= 0.95) return { type: "number", parseRate: numRate };
+  if (dateRate >= 0.95) return { type: "date", parseRate: dateRate };
+  return { type: "string", parseRate: Math.max(numRate, dateRate) };
+}
+
+function analyzeTable(name, headers, rows, sourceLabel, knownTotalRows) {
+  const cappedByLimit = rows.length > MAX_ROWS_PER_TABLE;
+  const usedRows = cappedByLimit ? rows.slice(0, MAX_ROWS_PER_TABLE) : rows;
+  const rowCount = usedRows.length;
+  const originalRowCount = knownTotalRows != null ? knownTotalRows : rows.length;
+  const truncated = cappedByLimit || (knownTotalRows != null && knownTotalRows > rows.length);
+
+  const columns = headers.map((h, idx) => {
+    const values = usedRows.map(r => (r[idx] === undefined ? "" : r[idx]));
+    const nonEmpty = values.filter(v => v !== null && v !== undefined && String(v).trim() !== "");
+    const nullCount = rowCount - nonEmpty.length;
+    const distinctSet = new Set(nonEmpty.map(v => String(v).trim()));
+    const { type, parseRate } = inferColumnType(values);
+    const uniquePct = rowCount ? distinctSet.size / rowCount : 0;
+    const cleanName = h.replace(/[\s_]/g, "");
+    const looksLikeKey = /(id|key)$/i.test(cleanName);
+    const isPKCandidate = rowCount > 0 && nullCount === 0 && uniquePct >= 0.98;
+    return {
+      name: h, type, parseRate, nullCount,
+      nullPct: rowCount ? nullCount / rowCount : 0,
+      distinctCount: distinctSet.size, uniquePct, looksLikeKey, isPKCandidate,
+      sample: Array.from(distinctSet).slice(0, 4),
+      valuesSet: distinctSet,
+    };
+  });
+
+  const dupRowCount = rowCount - new Set(usedRows.map(r => r.join(""))).size;
+  const numericMeasureCols = columns.filter(c => c.type === "number" && !c.looksLikeKey);
+  const keyLikeCols = columns.filter(c => c.looksLikeKey);
+  const pkCandidates = columns.filter(c => c.isPKCandidate);
+  // A table can have several incidentally-unique columns (e.g. a natural-key "Name" column
+  // in a small sample) — only the single best match gets shown as THE primary key, preferring
+  // one whose name actually looks like a key/id.
+  const preferredPk = pkCandidates.find(c => c.looksLikeKey) || pkCandidates[0] || null;
+  columns.forEach(c => { c.isPrimaryKey = !!preferredPk && c.name === preferredPk.name; });
+
+  let role = "unknown", roleReasons = [];
+  if (keyLikeCols.length >= 2 && numericMeasureCols.length >= 1) {
+    role = "fact"; roleReasons.push(`${keyLikeCols.length} key-like columns and ${numericMeasureCols.length} numeric measure column(s)`);
+  } else if (preferredPk && numericMeasureCols.length <= 1 && keyLikeCols.length <= 1) {
+    role = "dimension"; roleReasons.push(`has a candidate primary key (${preferredPk.name}) and mostly descriptive columns`);
+  } else if (numericMeasureCols.length >= 2) {
+    role = "fact"; roleReasons.push(`${numericMeasureCols.length} numeric measure-like columns`);
+  } else {
+    roleReasons.push("not enough signal to classify confidently");
+  }
+
+  return {
+    id: uid(), name, sourceLabel, rowCount, dupRowCount, truncated,
+    originalRowCount, columns, role, roleReasons,
+    pkCandidates: preferredPk ? [preferredPk.name] : [],
+  };
+}
+
+function detectRelationships(tables) {
+  const rels = [];
+  for (const a of tables) {
+    for (const b of tables) {
+      if (a.id === b.id) continue;
+      for (const colA of a.columns) {
+        if (!colA.looksLikeKey || colA.valuesSet.size === 0) continue;
+        for (const colB of b.columns) {
+          if (!colB.isPKCandidate) continue;
+          const normA = colA.name.replace(/[\s_]/g, "").toLowerCase();
+          const normB = colB.name.replace(/[\s_]/g, "").toLowerCase();
+          if (normA !== normB) continue;
+          let matched = 0;
+          colA.valuesSet.forEach(v => { if (colB.valuesSet.has(v)) matched++; });
+          const overlapPct = matched / colA.valuesSet.size;
+          if (overlapPct >= 0.8) {
+            rels.push({ fromTable: a.name, fromColumn: colA.name, toTable: b.name, toColumn: colB.name, overlapPct });
+          }
+        }
+      }
+    }
+  }
+  const byKey = new Map();
+  rels.forEach(r => {
+    const k = r.fromTable + "|" + r.fromColumn;
+    if (!byKey.has(k) || byKey.get(k).overlapPct < r.overlapPct) byKey.set(k, r);
+  });
+  return Array.from(byKey.values()).sort((x, y) => y.overlapPct - x.overlapPct);
+}
+
+function detectDataQualityIssues(tables) {
+  const issues = [];
+  tables.forEach(t => {
+    if (t.truncated) {
+      issues.push({ level: "info", msg: `${t.name}: analyzed a sample of ${t.rowCount.toLocaleString()} of ${t.originalRowCount.toLocaleString()} rows.` });
+    }
+    if (t.dupRowCount > 0) {
+      issues.push({ level: "warn", msg: `${t.name}: ${t.dupRowCount.toLocaleString()} fully duplicate row(s).` });
+    }
+    if (t.pkCandidates.length === 0) {
+      issues.push({ level: "info", msg: `${t.name}: no clear primary-key candidate — consider adding a unique ID column.` });
+    }
+    t.columns.forEach(c => {
+      if (c.nullPct > 0.2) {
+        issues.push({ level: "warn", msg: `${t.name}[${c.name}]: ${Math.round(c.nullPct * 100)}% blank.` });
+      }
+      if (c.type === "string" && c.parseRate > 0.5 && c.parseRate < 0.98) {
+        issues.push({ level: "info", msg: `${t.name}[${c.name}]: mostly numeric/date-looking but ${Math.round((1 - c.parseRate) * 100)}% of values don't parse cleanly — check for typos or mixed formats.` });
+      }
+      if (c.looksLikeKey && !c.isPKCandidate && c.nullPct === 0 && c.uniquePct < 0.98) {
+        issues.push({ level: "info", msg: `${t.name}[${c.name}]: looks like a key but has duplicate values — likely a foreign key, not this table's primary key.` });
+      }
+    });
+  });
+  if (!issues.length) issues.push({ level: "ok", msg: "No data quality issues detected in the sampled rows." });
+  return issues;
+}
+
+// ---- Gemini (shared pattern with Deneb Studio / DAX Studio) ----
+async function listGeminiModels(apiKey) {
+  const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/models", { headers: { "x-goog-api-key": apiKey } });
+  if (!resp.ok) throw new Error(`API error ${resp.status}: ${(await resp.text()).slice(0, 300)}`);
+  const data = await resp.json();
+  return (data.models || [])
+    .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+    .map(m => m.name.replace(/^models\//, "")).sort();
+}
+
+async function callGemini(apiKey, model, systemPrompt, userMessage) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: "user", parts: [{ text: userMessage }] }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 4096, responseMimeType: "application/json" },
+    }),
+  });
+  if (!resp.ok) throw new Error(`API error ${resp.status}: ${(await resp.text()).slice(0, 400)}`);
+  const data = await resp.json();
+  const cand = data.candidates && data.candidates[0];
+  if (!cand) throw new Error("No response from Gemini" + (data.promptFeedback ? `: ${JSON.stringify(data.promptFeedback)}` : ""));
+  const text = ((cand.content && cand.content.parts) || []).map(p => p.text || "").join("");
+  if (!text) throw new Error(`Gemini returned no text (finishReason: ${cand.finishReason || "unknown"})`);
+  return text;
+}
+
+function extractJson(text) {
+  let t = text.trim();
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence) t = fence[1].trim();
+  const start = t.indexOf("{"), end = t.lastIndexOf("}");
+  if (start >= 0 && end > start) t = t.slice(start, end + 1);
+  return JSON.parse(t);
+}
+
+const INSIGHTS_SYSTEM_PROMPT = [
+  "You are an expert Power BI / dimensional-modeling consultant reviewing a freshly-profiled dataset.",
+  "Output ONLY a single valid JSON object: {\"narrative\": string, \"factTables\": string[], \"dimensionTables\": string[], \"suggestions\": string[]}. No markdown fences, no text before or after.",
+  "\"narrative\" is 3-6 sentences summarizing the shape of this data as a star-schema candidate: which table(s) look like fact tables vs dimension tables and why, and any relationships worth double-checking.",
+  "\"factTables\" and \"dimensionTables\" list table names from the input using your own judgment — you may disagree with the heuristic role already suggested if the evidence points elsewhere.",
+  "\"suggestions\" is 3-6 short, concrete modeling or data-quality action items (e.g. add a surrogate key, fix nulls, rename an ambiguous column), each referencing specific table/column names.",
+  "Base every claim only on the schema, stats, and relationships provided below — never invent table or column names.",
+].join("\n");
+
+function buildInsightsMessage(tables, relationships, issues) {
+  const summary = tables.map(t => ({
+    table: t.name, rows: t.rowCount, heuristicRole: t.role,
+    columns: t.columns.map(c => ({ name: c.name, type: c.type, nullPct: Math.round(c.nullPct * 100), distinct: c.distinctCount, primaryKeyCandidate: c.isPKCandidate, sample: c.sample })),
+  }));
+  const rels = relationships.map(r => `${r.fromTable}[${r.fromColumn}] -> ${r.toTable}[${r.toColumn}] (${Math.round(r.overlapPct * 100)}% value overlap)`);
+  const issueLines = issues.filter(i => i.level !== "ok").map(i => `[${i.level}] ${i.msg}`);
+  return [
+    "Profiled tables:", JSON.stringify(summary, null, 2), "",
+    "Detected candidate relationships:", rels.length ? rels.join("\n") : "None detected", "",
+    "Data quality notes:", issueLines.length ? issueLines.join("\n") : "None", "",
+    "Return only the JSON object.",
+  ].join("\n");
+}
+
+// ---- Sample dataset (deliberately has a duplicate row, some blanks, and a real relationship) ----
+const SAMPLE_TABLES_RAW = [
+  {
+    name: "Sales", headers: ["OrderID", "OrderDate", "CustomerKey", "ProductKey", "Quantity", "SalesAmount"],
+    rows: [
+      ["1001", "2024-01-05", "C1", "P1", "3", "149.97"],
+      ["1002", "2024-01-06", "C2", "P2", "1", "899.00"],
+      ["1003", "2024-01-06", "C1", "P3", "2", "39.98"],
+      ["1004", "2024-01-07", "C3", "P1", "", "49.99"],
+      ["1005", "2024-01-08", "C2", "P4", "5", "249.95"],
+      ["1006", "2024-01-09", "C4", "P2", "1", "899.00"],
+      ["1006", "2024-01-09", "C4", "P2", "1", "899.00"],
+      ["1007", "2024-01-10", "C1", "P4", "2", "99.98"],
+      ["1008", "2024-01-10", "C5", "P3", "4", "79.96"],
+      ["1009", "2024-01-11", "C3", "P1", "1", "49.99"],
+    ],
+  },
+  {
+    name: "Customer", headers: ["CustomerKey", "CustomerName", "Region"],
+    rows: [
+      ["C1", "Alpha Retail", "West"],
+      ["C2", "Beta Traders", "East"],
+      ["C3", "Cargo Co", "North"],
+      ["C4", "Delta Mart", "West"],
+      ["C5", "Echo Supply", "South"],
+    ],
+  },
+  {
+    name: "Product", headers: ["ProductKey", "ProductName", "Category"],
+    rows: [
+      ["P1", "Widget", "Hardware"],
+      ["P2", "Laptop Stand", "Accessories"],
+      ["P3", "USB Cable", "Accessories"],
+      ["P4", "Desk Lamp", "Home"],
+    ],
+  },
+];
+
+// ---- Power BI Desktop (live) import, via the same local bridge as DAX Studio ----
+const PBIX_IMPORT_ROW_CAP = 5000;
+
+function daxQuoteTable(name) {
+  return `'${String(name).replace(/'/g, "''")}'`;
+}
+
+function usePbixReports(active) {
+  const [reports, setReports] = useState(null);
+  const [error, setError] = useState(null);
+
+  const fetchReports = () => {
+    setReports(null); setError(null);
+    fetch(`${PBIX_BRIDGE_URL}/reports`)
+      .then(r => { if (!r.ok) throw new Error(`Bridge returned ${r.status}`); return r.json(); })
+      .then(setReports)
+      .catch(e => setError(
+        `Can't reach the local bridge (${e.message}). Start it once with: powershell -File pbix-bridge.ps1 (in the Power BI Studio folder), then click Retry.`
+      ));
+  };
+
+  useEffect(() => { if (active) fetchReports(); }, [active]);
+  return { reports, error, retry: fetchReports };
+}
+
+function fetchPbixSchema(id) {
+  return fetch(`${PBIX_BRIDGE_URL}/schema?id=${id}`)
+    .then(r => r.json().then(data => { if (!r.ok) throw new Error(data.error || `Bridge returned ${r.status}`); return data; }));
+}
+
+function fetchPbixEvaluate(id, dax, maxRows) {
+  return fetch(`${PBIX_BRIDGE_URL}/evaluate`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id, dax, maxRows }),
+  }).then(r => r.json().then(data => { if (!r.ok) throw new Error(data.error || `Bridge returned ${r.status}`); return data; }));
+}
+
+function PbixImportModal({ onClose, onImported }) {
+  const [catalog, setCatalog] = useState(null);
+  const [catalogTitle, setCatalogTitle] = useState(null);
+  const [reportId, setReportId] = useState(null);
+  const { reports, error: reportsError, retry: fetchReports } = usePbixReports(!catalog);
+  const [connectingId, setConnectingId] = useState(null);
+  const [connectError, setConnectError] = useState(null);
+
+  const [selectedTables, setSelectedTables] = useState(new Set());
+  const [importing, setImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState(null);
+  const [importError, setImportError] = useState(null);
+
+  function connectTo(report) {
+    setConnectingId(report.id); setConnectError(null);
+    fetchPbixSchema(report.id)
+      .then(data => { setCatalog(data); setCatalogTitle(report.title); setReportId(report.id); })
+      .catch(e => setConnectError(e.message))
+      .finally(() => setConnectingId(null));
+  }
+
+  function toggleTable(name) {
+    setSelectedTables(s => {
+      const next = new Set(s);
+      if (next.has(name)) next.delete(name); else next.add(name);
+      return next;
+    });
+  }
+
+  async function importSelected() {
+    const names = Array.from(selectedTables);
+    if (!names.length) return;
+    setImporting(true); setImportError(null);
+    const results = [];
+    try {
+      for (let i = 0; i < names.length; i++) {
+        setImportProgress({ current: i + 1, total: names.length, tableName: names[i] });
+        const quoted = daxQuoteTable(names[i]);
+        const countData = await fetchPbixEvaluate(reportId, `EVALUATE ROW("N", COUNTROWS(${quoted}))`, 1);
+        const totalRows = (countData.rows[0] && countData.rows[0].N != null) ? Number(countData.rows[0].N) : null;
+        const sampleData = await fetchPbixEvaluate(reportId, `EVALUATE TOPN(${PBIX_IMPORT_ROW_CAP}, ${quoted})`, PBIX_IMPORT_ROW_CAP);
+        const headers = sampleData.columns;
+        const rows = sampleData.rows.map(r => headers.map(h => (r[h] === null || r[h] === undefined) ? "" : r[h]));
+        results.push({ name: names[i], headers, rows, totalRows });
+      }
+      onImported(results, catalogTitle);
+      onClose();
+    } catch (e) {
+      setImportError(e.message);
+    } finally {
+      setImporting(false); setImportProgress(null);
+    }
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={importing ? undefined : onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()} style={{ width: 460 }}>
+        <h3>Load from Power BI Desktop</h3>
+
+        {!catalog && (
+          <React.Fragment>
+            <p>
+              Pulls real rows (sampled up to {PBIX_IMPORT_ROW_CAP.toLocaleString()} per table) from a .pbix file you
+              currently have open, via a small local bridge — same one DAX Studio uses. Read-only.
+            </p>
+            {reportsError && <div className="status-line error" style={{ marginBottom: 14 }}>{reportsError}</div>}
+            {reportsError && <button className="btn small" onClick={fetchReports} style={{ marginBottom: 14 }}>Retry</button>}
+            {!reportsError && reports === null && <div className="status-line"><span className="spinner" /> Looking for open reports...</div>}
+            {!reportsError && reports !== null && reports.length === 0 && (
+              <div className="empty-state" style={{ padding: "16px 0" }}>No Power BI Desktop windows found. Open a .pbix file, then click Retry.</div>
+            )}
+            {!reportsError && reports !== null && reports.length === 0 && <button className="btn small" onClick={fetchReports}>Retry</button>}
+            {reports && reports.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 8 }}>
+                {reports.map(r => (
+                  <button key={r.id} className="btn" style={{ textAlign: "left" }} onClick={() => connectTo(r)} disabled={connectingId !== null}>
+                    {connectingId === r.id ? `Connecting to "${r.title}"...` : `📊 ${r.title}`}
+                  </button>
+                ))}
+              </div>
+            )}
+            {connectError && <div className="status-line error">{connectError}</div>}
+            <div className="modal-actions"><button className="btn" onClick={onClose}>Close</button></div>
+          </React.Fragment>
+        )}
+
+        {catalog && (
+          <React.Fragment>
+            <p>From <strong>{catalogTitle}</strong> — pick the table(s) to pull in and analyze.</p>
+            <div style={{ maxHeight: 320, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 6, padding: 8, marginBottom: 14 }}>
+              {catalog.tables.map(t => (
+                <label key={t.name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, padding: "5px 2px", cursor: "pointer" }}>
+                  <input type="checkbox" checked={selectedTables.has(t.name)} onChange={() => toggleTable(t.name)} disabled={importing} />
+                  <span style={{ flex: 1 }}>{t.name}</span>
+                  <span style={{ color: "var(--text-dim)" }}>{t.columns.length} cols</span>
+                </label>
+              ))}
+            </div>
+            {importProgress && (
+              <div className="status-line" style={{ marginBottom: 10 }}>
+                <span className="spinner" /> Importing "{importProgress.tableName}" ({importProgress.current}/{importProgress.total})...
+              </div>
+            )}
+            {importError && <div className="status-line error" style={{ marginBottom: 10 }}>{importError}</div>}
+            <div className="modal-actions">
+              <button className="btn" onClick={onClose} disabled={importing}>Cancel</button>
+              <button className="btn primary" onClick={importSelected} disabled={importing || selectedTables.size === 0}>
+                {importing ? "Importing..." : `Import ${selectedTables.size || ""} table${selectedTables.size === 1 ? "" : "s"}`}
+              </button>
+            </div>
+          </React.Fragment>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SettingsModal({ apiKey, model, onSave, onClose }) {
+  const [key, setKey] = useState(apiKey);
+  const [mdl, setMdl] = useState(model);
+  const [models, setModels] = useState(MODELS);
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsError, setModelsError] = useState(null);
+  const [showKey, setShowKey] = useState(false);
+
+  const refreshModels = async () => {
+    if (!key) { setModelsError("Enter an API key first."); return; }
+    setModelsLoading(true); setModelsError(null);
+    try {
+      const list = await listGeminiModels(key);
+      if (list.length) {
+        const latestAlias = list.find(m => m.includes("-latest") && m.includes("flash")) || list.find(m => m.includes("-latest")) || list[0];
+        setModels(list);
+        if (!list.includes(mdl)) setMdl(latestAlias);
+      } else setModelsError("No generateContent-capable models returned for this key.");
+    } catch (e) { setModelsError(e.message); } finally { setModelsLoading(false); }
+  };
+
+  useEffect(() => { if (apiKey) refreshModels(); }, []);
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <h3>Settings</h3>
+        <p>
+          Your Gemini API key is stored only in this browser's localStorage and sent directly to Google's
+          Generative Language API — never anywhere else. Get a free-tier key at{" "}
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style={{ color: "var(--accent)" }}>aistudio.google.com/apikey</a>.
+          This key is shared with Deneb Studio and DAX Studio.
+        </p>
+        <label>Gemini API key</label>
+        <div className="key-row" style={{ marginBottom: 14 }}>
+          <input type={showKey ? "text" : "password"} value={key} onChange={e => setKey(e.target.value)} placeholder="AIza..." />
+          <button className="btn small" onClick={() => setShowKey(s => !s)}>{showKey ? "Hide" : "Show"}</button>
+        </div>
+        <label>Model</label>
+        <select value={mdl} onChange={e => setMdl(e.target.value)}>
+          {models.map(m => <option key={m} value={m}>{m}</option>)}
+        </select>
+        <div className="status-line" style={{ marginTop: -8, marginBottom: 10 }}>
+          <button className="btn small ghost" onClick={refreshModels} disabled={modelsLoading}>{modelsLoading ? "Refreshing..." : "Refresh from API"}</button>
+          {modelsError && <span className="status-line error" style={{ marginTop: 0 }}>{modelsError}</span>}
+        </div>
+        <div className="modal-actions">
+          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn primary" onClick={() => onSave(key, mdl)}>Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [tables, setTables] = useState([]);
+  const [uploadError, setUploadError] = useState(null);
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef(null);
+  const [pbixImportOpen, setPbixImportOpen] = useState(false);
+
+  function handlePbixImported(results, title) {
+    const newTables = results.map(r => analyzeTable(r.name, r.headers, r.rows, `Power BI Desktop (${title})`, r.totalRows));
+    setTables(ts => [...ts, ...newTables]);
+  }
+
+  const [insights, setInsights] = useState(null);
+  const [insightsLoading, setInsightsLoading] = useState(false);
+  const [insightsError, setInsightsError] = useState(null);
+
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [apiKey, setApiKey] = useState(() => localStorage.getItem("pbi_studio_gemini_api_key") || localStorage.getItem("deneb_studio_gemini_api_key") || "");
+  const [model, setModel] = useState(() => localStorage.getItem("pbi_studio_model") || localStorage.getItem("deneb_studio_model") || MODELS[0]);
+  const [handoffMsg, setHandoffMsg] = useState(null);
+
+  const saveSettings = (key, mdl) => {
+    setApiKey(key); setModel(mdl);
+    localStorage.setItem("pbi_studio_gemini_api_key", key);
+    localStorage.setItem("pbi_studio_model", mdl);
+    setSettingsOpen(false);
+  };
+
+  const relationships = useMemo(() => detectRelationships(tables), [tables]);
+  const issues = useMemo(() => detectDataQualityIssues(tables), [tables]);
+
+  function addTableFromParsed(name, headers, rows, sourceLabel) {
+    if (!headers.length) { setUploadError(`${sourceLabel}: no columns found — is the file empty?`); return; }
+    const t = analyzeTable(name, headers, rows, sourceLabel);
+    setTables(ts => [...ts, t]);
+  }
+
+  function handleFiles(fileList) {
+    setUploadError(null);
+    Array.from(fileList).forEach(file => {
+      const ext = file.name.split(".").pop().toLowerCase();
+      if (ext === "csv" || ext === "txt") {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const { headers, rows } = parseCSV(reader.result);
+          addTableFromParsed(file.name.replace(/\.[^.]+$/, ""), headers, rows, file.name);
+        };
+        reader.onerror = () => setUploadError(`Couldn't read ${file.name}.`);
+        reader.readAsText(file);
+      } else if (ext === "xlsx" || ext === "xls") {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const wb = XLSX.read(new Uint8Array(reader.result), { type: "array" });
+            wb.SheetNames.forEach(sheetName => {
+              const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: false, defval: "" });
+              if (!aoa.length) return;
+              const headers = aoa[0].map(h => String(h).trim());
+              const rows = aoa.slice(1).filter(r => r.some(c => String(c).trim() !== ""));
+              addTableFromParsed(sheetName, headers, rows, file.name);
+            });
+          } catch (e) { setUploadError(`${file.name}: ${e.message}`); }
+        };
+        reader.onerror = () => setUploadError(`Couldn't read ${file.name}.`);
+        reader.readAsArrayBuffer(file);
+      } else {
+        setUploadError(`Unsupported file type: ${file.name}. Use .csv or .xlsx.`);
+      }
+    });
+  }
+
+  function loadSample() {
+    setUploadError(null);
+    setTables(SAMPLE_TABLES_RAW.map(t => analyzeTable(t.name, t.headers, t.rows, "sample data")));
+    setInsights(null); setInsightsError(null);
+  }
+
+  function removeTable(id) {
+    setTables(ts => ts.filter(t => t.id !== id));
+  }
+
+  function clearAll() {
+    setTables([]); setInsights(null); setInsightsError(null); setUploadError(null);
+  }
+
+  async function generateInsights() {
+    if (!apiKey) { setInsightsError("Set your Gemini API key in Settings first."); setSettingsOpen(true); return; }
+    if (!tables.length) { setInsightsError("Upload or load a dataset first."); return; }
+    setInsightsLoading(true); setInsightsError(null);
+    try {
+      const msg = buildInsightsMessage(tables, relationships, issues);
+      const text = await callGemini(apiKey, model, INSIGHTS_SYSTEM_PROMPT, msg);
+      setInsights(extractJson(text));
+    } catch (e) {
+      setInsightsError(e.message);
+    } finally {
+      setInsightsLoading(false);
+    }
+  }
+
+  function sendToDaxStudio() {
+    const payload = { tables: tables.map(t => ({ name: t.name, columns: t.columns.map(c => ({ name: c.name, type: c.type })) })) };
+    localStorage.setItem("pbi_studio_handoff_schema", JSON.stringify(payload));
+    window.location.href = "dax-studio.html?import=schema";
+  }
+
+  const totalRows = tables.reduce((sum, t) => sum + t.rowCount, 0);
+  const issueCount = issues.filter(i => i.level !== "ok").length;
+
+  return (
+    <React.Fragment>
+      <div className="studio-topbar">
+        <div className="brand">
+          <a href="index.html" className="btn small ghost" style={{ marginRight: 4 }} title="Back to Power BI Studio">&larr; Studio</a>
+          <span className="dot" /> Dataset Analyzer <small>Upload data, detect fact/dimension tables, keys, relationships &amp; data quality issues</small>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {tables.length > 0 && <button className="btn small" onClick={clearAll}>Clear all</button>}
+          <button className="btn small" onClick={() => setPbixImportOpen(true)}>📊 Load from Power BI Desktop</button>
+          <button className="btn small" onClick={loadSample}>Load sample</button>
+          <button className="btn small" onClick={() => setSettingsOpen(true)}>Settings</button>
+        </div>
+      </div>
+
+      <div className="studio-body">
+        <div className="studio-body-inner">
+          <div
+            className={"upload-zone" + (dragOver ? " drag-over" : "")}
+            onClick={() => fileInputRef.current && fileInputRef.current.click()}
+            onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={e => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }}
+          >
+            <div className="uz-icon">🗂️</div>
+            <div>Drop .csv or .xlsx files here, or click to browse</div>
+            <div className="uz-hint">Multi-sheet workbooks become one table per sheet. Nothing leaves your browser.</div>
+            <input ref={fileInputRef} type="file" accept=".csv,.txt,.xlsx,.xls" multiple style={{ display: "none" }} onChange={e => { handleFiles(e.target.files); e.target.value = ""; }} />
+          </div>
+          {uploadError && <div className="status-line error">{uploadError}</div>}
+
+          {tables.length === 0 ? (
+            <div className="empty-state">Upload a file above, or click <code style={{ background: "var(--panel-2)", padding: "1px 5px", borderRadius: 4 }}>Load sample</code> to see a worked example.</div>
+          ) : (
+            <React.Fragment>
+              <div className="stat-row">
+                <div className="stat-tile"><div className="st-num">{tables.length}</div><div className="st-label">Table{tables.length === 1 ? "" : "s"}</div></div>
+                <div className="stat-tile"><div className="st-num">{totalRows.toLocaleString()}</div><div className="st-label">Rows analyzed</div></div>
+                <div className="stat-tile"><div className="st-num">{relationships.length}</div><div className="st-label">Relationship{relationships.length === 1 ? "" : "s"} found</div></div>
+                <div className="stat-tile"><div className="st-num">{issueCount}</div><div className="st-label">Data quality note{issueCount === 1 ? "" : "s"}</div></div>
+                <button className="btn primary" onClick={sendToDaxStudio} style={{ alignSelf: "center" }}>Send schema to DAX Studio &rarr;</button>
+              </div>
+
+              <div>
+                <div className="section-title">AI modeling insights</div>
+                <div className="code-actions" style={{ marginBottom: 12 }}>
+                  <button className="btn small primary" onClick={generateInsights} disabled={insightsLoading}>{insightsLoading ? "Analyzing..." : "Generate AI insights"}</button>
+                  {insightsError && <span className="status-line error">{insightsError}</span>}
+                </div>
+                {insights ? (
+                  <div className="insights-panel">
+                    <div>{insights.narrative}</div>
+                    <div className="role-pills">
+                      {(insights.factTables || []).map(t => <span key={"f" + t} className="role-pill" style={{ borderColor: "var(--accent)", color: "var(--accent)" }}>Fact: {t}</span>)}
+                      {(insights.dimensionTables || []).map(t => <span key={"d" + t} className="role-pill" style={{ borderColor: "var(--accent-2)", color: "var(--accent-2)" }}>Dimension: {t}</span>)}
+                    </div>
+                    {(insights.suggestions || []).length > 0 && (
+                      <ul className="insights-suggestions">{insights.suggestions.map((s, i) => <li key={i}>{s}</li>)}</ul>
+                    )}
+                  </div>
+                ) : (
+                  !insightsLoading && <div className="empty-state" style={{ padding: "12px 0" }}>Click "Generate AI insights" for a narrative read on this schema — fact/dimension judgment, relationship sanity checks, and modeling suggestions.</div>
+                )}
+              </div>
+
+              <div>
+                <div className="section-title">Tables ({tables.length})</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                  {tables.map(t => (
+                    <div className="table-card" key={t.id}>
+                      <div className="table-card-head">
+                        <h3>{t.name}</h3>
+                        <span className={"role-badge " + t.role}>{t.role}</span>
+                        <button className="icon-btn" onClick={() => removeTable(t.id)} title="Remove table">✕</button>
+                      </div>
+                      <div className="table-card-meta">
+                        {t.rowCount.toLocaleString()} rows &middot; {t.columns.length} columns &middot; from {t.sourceLabel}
+                        {t.dupRowCount > 0 ? ` · ${t.dupRowCount} duplicate row(s)` : ""}
+                      </div>
+                      <div className="table-card-reason">{t.roleReasons.join("; ")}</div>
+                      <div style={{ overflowX: "auto" }}>
+                        <table className="col-stat-table">
+                          <thead>
+                            <tr><th>Column</th><th>Type</th><th>Null %</th><th>Distinct</th><th>Sample values</th></tr>
+                          </thead>
+                          <tbody>
+                            {t.columns.map(c => (
+                              <tr key={c.name}>
+                                <td>
+                                  {c.name}
+                                  {c.isPrimaryKey && <span className="pk-tag">PK</span>}
+                                  {c.looksLikeKey && !c.isPrimaryKey && <span className="fk-tag">FK?</span>}
+                                </td>
+                                <td>{c.type}</td>
+                                <td>{Math.round(c.nullPct * 100)}%</td>
+                                <td>{c.distinctCount.toLocaleString()}</td>
+                                <td className="sample">{c.sample.join(", ")}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="section-title">Relationships</div>
+                {relationships.length === 0 ? (
+                  <div className="empty-state" style={{ padding: "12px 0" }}>No candidate relationships detected — this looks for matching key-like column names with high value overlap across tables.</div>
+                ) : (
+                  relationships.map((r, i) => (
+                    <div className="rel-item" key={i}>
+                      <strong>{r.fromTable}</strong>[{r.fromColumn}] <span className="rel-arrow">&rarr;</span> <strong>{r.toTable}</strong>[{r.toColumn}]
+                      <span className="rel-overlap">{Math.round(r.overlapPct * 100)}% value overlap</span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div>
+                <div className="section-title">Data quality</div>
+                <div className="lint-panel">
+                  {issues.map((it, i) => (
+                    <div key={i} className={"lint-item " + it.level}>
+                      <span>{it.level === "ok" ? "✓" : it.level === "warn" ? "⚠" : it.level === "error" ? "✕" : "ℹ"}</span>
+                      <span>{it.msg}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </React.Fragment>
+          )}
+        </div>
+      </div>
+
+      {settingsOpen && (
+        <SettingsModal apiKey={apiKey} model={model} onSave={saveSettings} onClose={() => setSettingsOpen(false)} />
+      )}
+      {pbixImportOpen && (
+        <PbixImportModal onImported={handlePbixImported} onClose={() => setPbixImportOpen(false)} />
+      )}
+    </React.Fragment>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+<script src="shared/shell.js"></script>
+<script>initShell("dataset-analyzer");</script>
+<script>
+(function () {
+  var src = document.getElementById("app-source").textContent;
+  var out = Babel.transform(src, { presets: [["react", { runtime: "classic" }]] }).code;
+  (0, eval)(out);
+})();
+</script>
+</body>
+</html>

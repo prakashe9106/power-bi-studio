@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deneb Studio - Power BI Studio</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+<script src="https://cdn.jsdelivr.net/npm/vega-lite@5"></script>
+<script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1e222b;
+    --border: #2a2f3a;
+    --text: #e4e6eb;
+    --text-dim: #9aa1ad;
+    --accent: #6ea8fe;
+    --accent-2: #58c48b;
+    --danger: #ef6461;
+    --warn: #e2b93b;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); }
+  #root { height: 100%; display: flex; flex-direction: column; }
+  button { font-family: var(--sans); cursor: pointer; }
+  input, select, textarea { font-family: var(--sans); }
+  ::selection { background: rgba(110,168,254,0.3); }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px; border-bottom: 1px solid var(--border); background: var(--panel);
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+  .brand small { color: var(--text-dim); font-weight: 400; margin-left: 6px; }
+  .btn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 12px; font-size: 13px; transition: border-color .15s;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); color: #08111f; border-color: var(--accent); font-weight: 600; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.small { padding: 4px 9px; font-size: 12px; }
+  .btn.ghost { background: transparent; }
+
+  .layout { flex: 1; display: flex; min-height: 0; }
+  .col-left { width: 320px; flex-shrink: 0; border-right: 1px solid var(--border); background: var(--panel); overflow-y: auto; padding: 16px; }
+  .col-right { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); margin: 18px 0 8px; font-weight: 600; }
+  .section-title:first-child { margin-top: 0; }
+
+  .field-row { display: grid; grid-template-columns: 1fr 74px 26px; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .field-row input, .field-row select {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 5px; padding: 6px 7px; font-size: 12.5px; width: 100%;
+  }
+  .field-row .role-dim { border-left: 3px solid var(--accent); }
+  .field-row .role-measure { border-left: 3px solid var(--accent-2); }
+  .icon-btn { background: transparent; border: none; color: var(--text-dim); font-size: 15px; padding: 4px; border-radius: 4px; }
+  .icon-btn:hover { color: var(--danger); background: rgba(239,100,97,0.1); }
+
+  .chart-hints { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text-dim); font-size: 12px; }
+  .chip.active { border-color: var(--accent); color: var(--accent); background: rgba(110,168,254,0.08); }
+
+  .prompt-bar { padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--panel); flex-shrink: 0; }
+  .prompt-row { display: flex; gap: 8px; }
+  .prompt-row textarea {
+    flex: 1; resize: none; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 10px 12px; font-size: 13.5px; line-height: 1.4; min-height: 44px; max-height: 140px;
+  }
+  .prompt-row textarea:focus { outline: none; border-color: var(--accent); }
+  .prompt-actions { display: flex; flex-direction: column; gap: 6px; }
+  .attach-btn {
+    flex-shrink: 0; align-self: flex-start; background: var(--panel-2); border: 1px solid var(--border); color: var(--text-dim);
+    border-radius: 8px; width: 40px; height: 40px; font-size: 16px; display: flex; align-items: center; justify-content: center;
+  }
+  .attach-btn:hover { border-color: var(--accent); color: var(--text); }
+  .attach-btn.active { border-color: var(--accent-2); color: var(--accent-2); }
+  .attachment-chip {
+    display: inline-flex; align-items: center; gap: 8px; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 8px 5px 5px; margin-bottom: 8px; font-size: 12px; color: var(--text-dim);
+  }
+  .attachment-chip img { width: 28px; height: 28px; object-fit: cover; border-radius: 4px; }
+  .attachment-chip button { background: transparent; border: none; color: var(--text-dim); font-size: 13px; padding: 2px 4px; }
+  .attachment-chip button:hover { color: var(--danger); }
+  .status-line { margin-top: 8px; font-size: 12px; color: var(--text-dim); display: flex; align-items: center; gap: 8px; }
+  .status-line.error { color: var(--danger); }
+  .spinner { width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .tabs { display: flex; gap: 2px; padding: 8px 18px 0; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .tab { padding: 8px 14px; font-size: 13px; color: var(--text-dim); border-bottom: 2px solid transparent; }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  .tab-actions { margin-left: auto; display: flex; gap: 6px; padding-bottom: 6px; }
+
+  .content-area { flex: 1; min-height: 0; overflow: auto; padding: 16px 18px; }
+  .empty-state { color: var(--text-dim); font-size: 13.5px; padding: 40px 10px; text-align: center; }
+  .empty-state code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-family: var(--mono); }
+
+  #preview-container { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 18px; min-height: 320px; display: flex; align-items: center; justify-content: center; }
+  #preview-container .vega-embed { width: 100%; }
+
+  .lint-panel { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .lint-item { font-size: 12.5px; padding: 7px 10px; border-radius: 6px; display: flex; gap: 8px; align-items: flex-start; }
+  .lint-item.ok { background: rgba(88,196,139,0.08); color: var(--accent-2); }
+  .lint-item.warn { background: rgba(226,185,59,0.08); color: var(--warn); }
+  .lint-item.error { background: rgba(239,100,97,0.08); color: var(--danger); }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; z-index: 50; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 22px; width: 420px; max-width: 90vw; }
+  .modal h3 { margin: 0 0 4px; font-size: 15px; }
+  .modal p { color: var(--text-dim); font-size: 12.5px; line-height: 1.5; margin: 6px 0 16px; }
+  .modal label { font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 5px; }
+  .modal input[type=text], .modal input[type=password], .modal select {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; padding: 9px 10px; font-size: 13px; margin-bottom: 14px;
+  }
+  .key-row { display: flex; gap: 6px; }
+  .key-row input { flex: 1; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+  .history-item { padding: 8px 9px; border-radius: 6px; font-size: 12px; color: var(--text-dim); border: 1px solid transparent; cursor: pointer; margin-bottom: 4px; }
+  .history-item:hover { background: var(--panel-2); border-color: var(--border); }
+  .history-item .h-title { color: var(--text); display: block; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .tmpl-group { margin-bottom: 10px; }
+  .tmpl-group label { display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+  .tmpl-group select {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 5px; padding: 6px 7px; font-size: 12.5px;
+  }
+  .tmpl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  textarea.json-editor {
+    width: 100%; min-height: 340px; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 16px; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; resize: vertical;
+  }
+  textarea.json-editor:focus { outline: none; border-color: var(--accent); }
+  .json-editor-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .json-editor-actions .status-line { margin-top: 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/plain" id="app-source">
+
+const { useState, useEffect, useRef, useCallback } = React;
+
+const CHART_HINTS = [
+  { id: "auto", label: "Auto" },
+  { id: "bar", label: "Bar" },
+  { id: "line", label: "Line" },
+  { id: "area", label: "Area" },
+  { id: "scatter", label: "Scatter" },
+  { id: "combo", label: "Combo / dual-axis" },
+];
+
+const MODELS = [
+  "gemini-flash-latest",
+  "gemini-flash-lite-latest",
+  "gemini-pro-latest",
+];
+
+async function listGeminiModels(apiKey) {
+  const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+    headers: { "x-goog-api-key": apiKey },
+  });
+  if (!resp.ok) {
+    const t = await resp.text();
+    throw new Error(`API error ${resp.status}: ${t.slice(0, 300)}`);
+  }
+  const data = await resp.json();
+  return (data.models || [])
+    .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+    .map(m => m.name.replace(/^models\//, ""))
+    .sort();
+}
+
+const DEFAULT_FIELDS = [
+  { id: "f1", name: "Category", type: "string", role: "dimension" },
+  { id: "f2", name: "Region", type: "string", role: "dimension" },
+  { id: "f3", name: "OrderDate", type: "date", role: "dimension" },
+  { id: "f4", name: "SalesAmount", type: "number", role: "measure" },
+];
+
+const SAMPLE_SPEC_VEGA_LITE = {
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "data": { "name": "dataset" },
+  "mark": { "type": "bar", "tooltip": true },
+  "encoding": {
+    "x": { "field": "Region", "type": "nominal", "sort": "-y" },
+    "y": { "field": "SalesAmount", "type": "quantitative", "aggregate": "sum" },
+    "color": { "field": "Category", "type": "nominal", "scale": { "scheme": "tableau10" } },
+    "tooltip": [
+      { "field": "Region", "type": "nominal" },
+      { "field": "Category", "type": "nominal" },
+      { "field": "SalesAmount", "type": "quantitative", "aggregate": "sum" }
+    ]
+  }
+};
+
+const SAMPLE_SPEC_VEGA = {
+  "$schema": "https://vega.github.io/schema/vega/v5.json",
+  "data": [
+    { "name": "dataset" },
+    {
+      "name": "aggregated",
+      "source": "dataset",
+      "transform": [
+        { "type": "aggregate", "groupby": ["Region"], "fields": ["SalesAmount"], "ops": ["sum"], "as": ["SalesAmount"] }
+      ]
+    }
+  ],
+  "scales": [
+    { "name": "xscale", "type": "band", "domain": { "data": "aggregated", "field": "Region" }, "range": "width", "padding": 0.2 },
+    { "name": "yscale", "type": "linear", "domain": { "data": "aggregated", "field": "SalesAmount" }, "range": "height", "nice": true, "zero": true },
+    { "name": "color", "type": "ordinal", "domain": { "data": "aggregated", "field": "Region" }, "range": { "scheme": "tableau10" } }
+  ],
+  "axes": [
+    { "orient": "bottom", "scale": "xscale" },
+    { "orient": "left", "scale": "yscale" }
+  ],
+  "marks": [
+    {
+      "type": "rect",
+      "from": { "data": "aggregated" },
+      "encode": {
+        "enter": {
+          "x": { "scale": "xscale", "field": "Region" },
+          "width": { "scale": "xscale", "band": 1 },
+          "y": { "scale": "yscale", "field": "SalesAmount" },
+          "y2": { "scale": "yscale", "value": 0 },
+          "fill": { "scale": "color", "field": "Region" },
+          "tooltip": { "signal": "{'Region': datum.Region, 'SalesAmount': datum.SalesAmount}" }
+        }
+      }
+    }
+  ]
+};
+
+const SYSTEM_PROMPT_VEGA_LITE = [
+  "You are an expert at writing Vega-Lite v5 specifications for Deneb, a custom visual for Microsoft Power BI.",
+  "Follow these rules strictly:",
+  "1. Output ONLY a single valid JSON object. No markdown code fences, no explanation, no comments before or after.",
+  "2. Always include \"$schema\": \"https://vega.github.io/schema/vega-lite/v5.json\".",
+  "3. The bound Power BI table is always referenced as {\"data\": {\"name\": \"dataset\"}} at every level that needs data (top level, or inside each layer/facet/concat sub-spec). Never use \"url\" or inline \"values\" for the primary data source, and never add a top-level \"datasets\" object.",
+  "4. Only use field names that appear in the user-supplied field list, spelled exactly as given (case-sensitive). Set each encoding's \"type\" (nominal/ordinal/quantitative/temporal) based on the field's declared type: string -> nominal (or ordinal if clearly ordered), number -> quantitative, date -> temporal.",
+  "5. Do not set a fixed numeric top-level \"width\" or \"height\"; omit them so Deneb can size the visual to the report tile, unless the user explicitly asks for a fixed size.",
+  "6. Prefer \"scale\": {\"scheme\": ...} color encodings over hardcoded hex colors unless the user specifies exact colors, so the chart stays legible across Power BI report themes.",
+  "7. Add a \"tooltip\" encoding listing the relevant fields so hovering shows useful detail, unless the user says otherwise.",
+  "8. For combo / dual-axis charts, use a top-level \"layer\" array and set \"resolve\": {\"scale\": {\"y\": \"independent\"}} when the two measures use different scales.",
+  "9. Keep specs minimal and valid. Don't invent transforms, params, or signals unless needed for the request.",
+  "10. When asked to refine an existing spec, return the complete updated spec, not a diff or partial object.",
+  "11. If an image is attached, treat it as a visual reference: replicate its chart type, layout, axis placement, color grouping, and general style as closely as Vega-Lite/Deneb allow. Still only use the exact field names from the user-supplied field list — never invent field or category names from text visible in the image.",
+].join("\n");
+
+const SYSTEM_PROMPT_VEGA = [
+  "You are an expert at writing full Vega v5 (not Vega-Lite) specifications for Deneb, a custom visual for Microsoft Power BI.",
+  "Follow these rules strictly:",
+  "1. Output ONLY a single valid JSON object. No markdown code fences, no explanation, no comments before or after.",
+  "2. Always include \"$schema\": \"https://vega.github.io/schema/vega/v5.json\".",
+  "3. The bound Power BI table is always one entry in the top-level \"data\" array, named exactly \"dataset\": {\"name\": \"dataset\"}. Never add \"url\" or \"values\" to it — Deneb injects the bound Power BI fields into this dataset at runtime. Define any aggregated/derived data as additional entries in the \"data\" array with \"source\": \"dataset\" (or another derived dataset) and a \"transform\" array — never re-fetch or duplicate the raw binding.",
+  "4. Only reference field names that appear in the user-supplied field list, spelled exactly as given (case-sensitive).",
+  "5. Do not set a fixed numeric top-level \"width\" or \"height\"; omit them so Deneb can size the visual to the report tile, unless the user explicitly asks for a fixed size.",
+  "6. Vega has no shorthand encoding channels: every visual mapping must be spelled out via explicit \"scales\" (with \"domain\"/\"range\"), \"axes\", \"legends\", and mark \"encode.enter\"/\"encode.update\" blocks.",
+  "7. Prefer ordinal scales with a \"scheme\" (e.g. {\"scheme\": \"tableau10\"}) for categorical color rather than hardcoded hex colors, unless the user specifies exact colors.",
+  "8. Give interactive marks a \"tooltip\" via \"encode.enter.tooltip\": {\"signal\": \"{'Field': datum.Field, ...}\"} listing the relevant fields, unless the user says otherwise.",
+  "9. For combo / dual-axis charts, define two independent scales (separate names/ranges) and two mark definitions (e.g. one \"rect\" and one \"line\"), each keyed to its own y-scale.",
+  "10. Keep specs minimal and valid. Don't invent signals, params, or transforms beyond what the request needs.",
+  "11. When asked to refine an existing spec, return the complete updated spec, not a diff or partial object.",
+  "12. If an image is attached, treat it as a visual reference: replicate its chart type, layout, axis placement, color grouping, and general style as closely as Vega/Deneb allow. Still only use the exact field names from the user-supplied field list — never invent field or category names from text visible in the image.",
+].join("\n");
+
+function uid() { return Math.random().toString(36).slice(2, 9); }
+
+function buildFieldsBlock(fields) {
+  return JSON.stringify(
+    fields.map(f => ({ name: f.name, type: f.type, role: f.role })),
+    null, 2
+  );
+}
+
+function buildUserMessage(fields, chartHint, prompt, currentSpec, hasImage, specLang) {
+  const langLabel = specLang === "vega" ? "Vega" : "Vega-Lite";
+  const fieldsBlock = buildFieldsBlock(fields);
+  const hintLine = chartHint !== "auto" ? `Chart type hint: ${chartHint}\n` : "";
+  const imageLine = hasImage
+    ? `A reference image is attached. Match its chart type, layout, and visual style as closely as ${langLabel} allows, but only use the field names listed below — never invent field names from the image.\n`
+    : "";
+  if (currentSpec) {
+    const actualLang = detectSpecLang(currentSpec) === "vega" ? "Vega" : "Vega-Lite";
+    const convertLine = actualLang !== langLabel
+      ? `Note: the current spec below is ${actualLang}, but you must return ${langLabel} — convert it, preserving the same chart intent.\n`
+      : "";
+    return [
+      `Current ${actualLang} spec:`,
+      "```json",
+      JSON.stringify(currentSpec, null, 2),
+      "```",
+      "",
+      "Fields available in the dataset:",
+      fieldsBlock,
+      "",
+      convertLine + imageLine + hintLine + `Apply this change: ${prompt || "match the attached reference image"}`,
+      "",
+      "Return the full updated JSON spec only.",
+    ].join("\n");
+  }
+  return [
+    "Fields available in the dataset (bound by Deneb from Power BI):",
+    fieldsBlock,
+    "",
+    imageLine + hintLine + `Request: ${prompt || "Design a chart that matches the attached reference image"}`,
+    "",
+    "Return only the JSON spec.",
+  ].join("\n");
+}
+
+function extractJson(text) {
+  let t = text.trim();
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence) t = fence[1].trim();
+  const start = t.indexOf("{");
+  const end = t.lastIndexOf("}");
+  if (start >= 0 && end > start) t = t.slice(start, end + 1);
+  return JSON.parse(t);
+}
+
+async function callGemini(apiKey, model, systemPrompt, userMessage, image) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const requestParts = [];
+  if (image) requestParts.push({ inline_data: { mime_type: image.mimeType, data: image.base64 } });
+  requestParts.push({ text: userMessage });
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-goog-api-key": apiKey,
+    },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: "user", parts: requestParts }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 8192, responseMimeType: "application/json" },
+    }),
+  });
+  if (!resp.ok) {
+    const t = await resp.text();
+    throw new Error(`API error ${resp.status}: ${t.slice(0, 400)}`);
+  }
+  const data = await resp.json();
+  const cand = data.candidates && data.candidates[0];
+  if (!cand) {
+    throw new Error("No response from Gemini" + (data.promptFeedback ? `: ${JSON.stringify(data.promptFeedback)}` : ""));
+  }
+  const responseParts = (cand.content && cand.content.parts) || [];
+  const text = responseParts.map(p => p.text || "").join("");
+  if (!text) {
+    throw new Error(`Gemini returned no text (finishReason: ${cand.finishReason || "unknown"})`);
+  }
+  return text;
+}
+
+function walk(node, fn) {
+  if (Array.isArray(node)) { node.forEach(n => walk(n, fn)); return; }
+  if (node && typeof node === "object") {
+    fn(node);
+    Object.values(node).forEach(v => walk(v, fn));
+  }
+}
+
+function detectSpecLang(spec) {
+  if (Array.isArray(spec.marks) || Array.isArray(spec.data)) return "vega";
+  if (spec.encoding || spec.mark || spec.layer || spec.facet || spec.hconcat || spec.vconcat) return "vega-lite";
+  if (spec["$schema"] && /\/schema\/vega\/v\d/.test(spec["$schema"])) return "vega";
+  return "vega-lite";
+}
+
+function hasDatasetBinding(spec) {
+  let found = false;
+  walk(spec, n => {
+    if (n.data && !Array.isArray(n.data) && n.data.name === "dataset") found = true;
+    if (n.name === "dataset" && !n.type) found = true;
+  });
+  return found;
+}
+
+function lintSpec(spec) {
+  const issues = [];
+  const lang = detectSpecLang(spec);
+  const langLabel = lang === "vega" ? "Vega" : "Vega-Lite";
+  const expectedSub = lang === "vega" ? "/schema/vega/" : "/schema/vega-lite/";
+  issues.push({ level: "ok", msg: `Detected format: ${langLabel}.` });
+  if (!spec["$schema"] || !spec["$schema"].includes(expectedSub)) {
+    issues.push({ level: "warn", msg: `Missing or mismatched "$schema" for ${langLabel}.` });
+  } else {
+    issues.push({ level: "ok", msg: `${langLabel} $schema present.` });
+  }
+  if (hasDatasetBinding(spec)) {
+    issues.push({ level: "ok", msg: "Binds to Deneb's \"dataset\" data source." });
+  } else {
+    const hint = lang === "vega" ? "an entry in the top-level \"data\" array named \"dataset\"" : "{\"data\":{\"name\":\"dataset\"}}";
+    issues.push({ level: "error", msg: `No dataset binding found (expected ${hint}) — Deneb needs this to feed in your Power BI fields.` });
+  }
+  if (typeof spec.width === "number" || typeof spec.height === "number") {
+    issues.push({ level: "warn", msg: "Fixed numeric width/height set — consider omitting so Deneb can size the visual to the tile." });
+  }
+  return issues;
+}
+
+const VL_SCHEMA = "https://vega.github.io/schema/vega-lite/v5.json";
+
+function fieldType(fields, name) {
+  const f = fields.find(f => f.name === name);
+  if (!f) return "nominal";
+  if (f.type === "number") return "quantitative";
+  if (f.type === "date") return "temporal";
+  return "nominal";
+}
+
+function tooltipFor(fields, names, aggregateMeasures) {
+  return names.filter(Boolean).map(name => {
+    const t = fieldType(fields, name);
+    return { field: name, type: t, ...(aggregateMeasures && t === "quantitative" ? { aggregate: "sum" } : {}) };
+  });
+}
+
+function buildTemplateSpec(kind, sel, fields) {
+  const xT = fieldType(fields, sel.x);
+  const yT = fieldType(fields, sel.y);
+  const aggregate = kind !== "scatter";
+
+  if (kind === "combo") {
+    const y2T = fieldType(fields, sel.y2);
+    const layer1Encoding = {
+      x: { field: sel.x, type: xT },
+      y: { field: sel.y, type: yT, ...(yT === "quantitative" ? { aggregate: "sum" } : {}) },
+      tooltip: tooltipFor(fields, [sel.x, sel.color, sel.y], true),
+    };
+    if (sel.color) {
+      layer1Encoding.color = { field: sel.color, type: fieldType(fields, sel.color), scale: { scheme: "tableau10" } };
+    }
+    return {
+      "$schema": VL_SCHEMA,
+      data: { name: "dataset" },
+      resolve: { scale: { y: "independent" } },
+      layer: [
+        { mark: { type: sel.mark1 || "bar", tooltip: true }, encoding: layer1Encoding },
+        {
+          mark: { type: sel.mark2 || "line", tooltip: true, color: "#e2b93b" },
+          encoding: {
+            x: { field: sel.x, type: xT },
+            y: { field: sel.y2, type: y2T, ...(y2T === "quantitative" ? { aggregate: "sum" } : {}) },
+            tooltip: tooltipFor(fields, [sel.x, sel.y2], true),
+          },
+        },
+      ],
+    };
+  }
+
+  const markType = kind === "scatter" ? "point" : kind;
+  const encoding = {
+    x: { field: sel.x, type: xT },
+    y: { field: sel.y, type: yT, ...(aggregate && yT === "quantitative" ? { aggregate: "sum" } : {}) },
+    tooltip: tooltipFor(fields, [sel.x, sel.color, sel.y], aggregate),
+  };
+  if (sel.color) {
+    encoding.color = { field: sel.color, type: fieldType(fields, sel.color), scale: { scheme: "tableau10" } };
+  }
+  return {
+    "$schema": VL_SCHEMA,
+    data: { name: "dataset" },
+    mark: { type: markType, tooltip: true },
+    encoding,
+  };
+}
+
+function genMockData(fields, n) {
+  n = n || 24;
+  const pools = {};
+  fields.forEach((f, idx) => {
+    pools[f.name] = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta"].map((s, i) => `${s}`);
+  });
+  const rows = [];
+  for (let i = 0; i < n; i++) {
+    const row = {};
+    fields.forEach((f, fi) => {
+      if (f.type === "number") {
+        row[f.name] = Math.round(Math.random() * 900 + 100 + fi * 37);
+      } else if (f.type === "date") {
+        const d = new Date(2025, 0, 1);
+        d.setDate(d.getDate() + i * 7);
+        row[f.name] = d;
+      } else {
+        const pool = pools[f.name];
+        row[f.name] = pool[(i + fi) % pool.length];
+      }
+    });
+    rows.push(row);
+  }
+  return rows;
+}
+
+function patchDataForPreview(spec, mockData) {
+  const clone = JSON.parse(JSON.stringify(spec));
+  let patched = false;
+  walk(clone, n => {
+    if (n.data && !Array.isArray(n.data) && n.data.name === "dataset") {
+      n.data = { values: mockData };
+      patched = true;
+    }
+    if (n.name === "dataset" && !n.type) {
+      n.values = mockData;
+      delete n.url;
+      delete n.format;
+      patched = true;
+    }
+  });
+  if (!patched) {
+    if (Array.isArray(clone.data)) clone.data.push({ name: "dataset", values: mockData });
+    else clone.data = { values: mockData };
+  }
+  return clone;
+}
+
+function FieldRow({ field, onChange, onRemove }) {
+  return (
+    <div className="field-row">
+      <input
+        className={field.role === "measure" ? "role-measure" : "role-dim"}
+        value={field.name}
+        onChange={e => onChange({ ...field, name: e.target.value })}
+        placeholder="Field name"
+      />
+      <select value={field.type} onChange={e => onChange({ ...field, type: e.target.value })}>
+        <option value="string">string</option>
+        <option value="number">number</option>
+        <option value="date">date</option>
+      </select>
+      <button className="icon-btn" title="Remove field" onClick={onRemove}>✕</button>
+    </div>
+  );
+}
+
+function SettingsModal({ apiKey, model, onSave, onClose }) {
+  const [key, setKey] = useState(apiKey);
+  const [mdl, setMdl] = useState(model);
+  const [show, setShow] = useState(false);
+  const [modelList, setModelList] = useState(MODELS.includes(model) ? MODELS : [model, ...MODELS]);
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsError, setModelsError] = useState(null);
+
+  const refreshModels = async () => {
+    if (!key.trim()) { setModelsError("Enter an API key first."); return; }
+    setModelsLoading(true);
+    setModelsError(null);
+    try {
+      const ids = await listGeminiModels(key.trim());
+      if (ids.length === 0) throw new Error("No models available for this key.");
+      setModelList(ids);
+      // ListModels can still list retired dated model ids that 404 on generateContent,
+      // so prefer a "-latest" alias unless the current selection is already one.
+      if (!mdl.endsWith("-latest")) {
+        const preferred = ids.find(i => i === "gemini-flash-latest")
+          || ids.find(i => i.endsWith("-latest") && i.includes("flash"))
+          || ids.find(i => i.endsWith("-latest"))
+          || (ids.includes(mdl) ? mdl : ids[0]);
+        setMdl(preferred);
+      }
+    } catch (e) {
+      setModelsError(e.message);
+    } finally {
+      setModelsLoading(false);
+    }
+  };
+
+  useEffect(() => { if (apiKey) refreshModels(); }, []);
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <h3>Settings</h3>
+        <p>
+          Your Gemini API key is stored only in this browser's localStorage and sent directly
+          to Google's Generative Language API — it never passes through any other server.
+          Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style={{ color: "var(--accent)" }}>aistudio.google.com/apikey</a>.
+        </p>
+        <label>Gemini API key</label>
+        <div className="key-row" style={{ marginBottom: 14 }}>
+          <input
+            type={show ? "text" : "password"}
+            value={key}
+            onChange={e => setKey(e.target.value)}
+            placeholder="AIza..."
+          />
+          <button className="btn small" onClick={() => setShow(s => !s)}>{show ? "Hide" : "Show"}</button>
+        </div>
+        <label>
+          Model
+          <button
+            className="btn small ghost"
+            style={{ marginLeft: 8, padding: "1px 7px" }}
+            onClick={refreshModels}
+            disabled={modelsLoading}
+            type="button"
+          >{modelsLoading ? "Checking…" : "Refresh from API"}</button>
+        </label>
+        <select value={mdl} onChange={e => setMdl(e.target.value)}>
+          {modelList.map(m => <option key={m} value={m}>{m}</option>)}
+        </select>
+        {modelsError && <div className="status-line error" style={{ marginTop: -8, marginBottom: 14 }}>{modelsError}</div>}
+        <div className="modal-actions">
+          <button className="btn ghost" onClick={() => { setKey(""); onSave("", mdl); }}>Clear key</button>
+          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn primary" onClick={() => onSave(key.trim(), mdl)}>Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PreviewPane({ spec, fields }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    if (!spec) return;
+    const mock = genMockData(fields);
+    const patched = patchDataForPreview(spec, mock);
+    ref.current.innerHTML = "";
+    vegaEmbed(ref.current, patched, { actions: false, renderer: "svg" }).catch(err => {
+      ref.current.innerHTML =
+        '<div style="color:#ef6461;font-size:12.5px;font-family:var(--mono);white-space:pre-wrap;">' +
+        "Preview render error:\n" + (err && err.message ? err.message : String(err)) +
+        "</div>";
+    });
+  }, [spec, fields]);
+  return <div id="preview-container"><div ref={ref} style={{ width: "100%" }} /></div>;
+}
+
+function App() {
+  const [fields, setFields] = useState(DEFAULT_FIELDS);
+  const [specLang, setSpecLang] = useState("vega-lite");
+  const [chartHint, setChartHint] = useState("auto");
+  const [prompt, setPrompt] = useState("");
+  const [attachedImage, setAttachedImage] = useState(null);
+  const fileInputRef = useRef(null);
+  const [spec, setSpec] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [rawText, setRawText] = useState("");
+  const [activeTab, setActiveTab] = useState("preview");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [apiKey, setApiKey] = useState(() => localStorage.getItem("deneb_studio_gemini_api_key") || "");
+  const [model, setModel] = useState(() => localStorage.getItem("deneb_studio_model") || MODELS[0]);
+
+  const [tmplKind, setTmplKind] = useState("bar");
+  const [tmplX, setTmplX] = useState("Region");
+  const [tmplY, setTmplY] = useState("SalesAmount");
+  const [tmplColor, setTmplColor] = useState("Category");
+  const [tmplY2, setTmplY2] = useState("");
+  const [tmplMark1, setTmplMark1] = useState("bar");
+  const [tmplMark2, setTmplMark2] = useState("line");
+
+  const [jsonText, setJsonText] = useState("");
+  const [jsonError, setJsonError] = useState(null);
+
+  useEffect(() => {
+    if (spec) setJsonText(JSON.stringify(spec, null, 2));
+  }, [spec]);
+
+  const saveSettings = (key, mdl) => {
+    setApiKey(key);
+    setModel(mdl);
+    localStorage.setItem("deneb_studio_gemini_api_key", key);
+    localStorage.setItem("deneb_studio_model", mdl);
+    setSettingsOpen(false);
+  };
+
+  const addField = () => setFields(fs => [...fs, { id: uid(), name: "NewField", type: "string", role: "dimension" }]);
+  const updateField = (id, next) => setFields(fs => fs.map(f => f.id === id ? next : f));
+  const removeField = id => setFields(fs => fs.filter(f => f.id !== id));
+
+  const loadSample = () => {
+    const sample = specLang === "vega" ? SAMPLE_SPEC_VEGA : SAMPLE_SPEC_VEGA_LITE;
+    setFields(DEFAULT_FIELDS);
+    setSpec(sample);
+    setActiveTab("preview");
+    setError(null);
+    setHistory(h => [{ id: uid(), label: `Sample bar chart (${specLang === "vega" ? "Vega" : "Vega-Lite"})`, spec: sample }, ...h].slice(0, 20));
+  };
+
+  const handleImageSelect = (file) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+      setAttachedImage({ name: file.name, mimeType: file.type, dataUrl, base64 });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleGenerate = async () => {
+    if (!prompt.trim() && !attachedImage) return;
+    if (!apiKey) { setError("Add your Gemini API key in Settings first."); setSettingsOpen(true); return; }
+    setLoading(true);
+    setError(null);
+    try {
+      const systemPrompt = specLang === "vega" ? SYSTEM_PROMPT_VEGA : SYSTEM_PROMPT_VEGA_LITE;
+      const userMessage = buildUserMessage(fields, chartHint, prompt.trim(), spec, !!attachedImage, specLang);
+      const text = await callGemini(apiKey, model, systemPrompt, userMessage, attachedImage);
+      setRawText(text);
+      const parsed = extractJson(text);
+      setSpec(parsed);
+      setActiveTab("preview");
+      const label = prompt.trim() || (attachedImage ? `Match image: ${attachedImage.name}` : "Untitled");
+      setHistory(h => [{ id: uid(), label, spec: parsed }, ...h].slice(0, 20));
+      setPrompt("");
+    } catch (e) {
+      setError(e.message || String(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReset = () => {
+    setSpec(null);
+    setPrompt("");
+    setAttachedImage(null);
+    setError(null);
+    setRawText("");
+  };
+
+  const handleBuildTemplate = () => {
+    if (!tmplX || !tmplY || (tmplKind === "combo" && !tmplY2)) return;
+    const sel = { x: tmplX, y: tmplY, color: tmplColor || null, y2: tmplY2, mark1: tmplMark1, mark2: tmplMark2 };
+    const built = buildTemplateSpec(tmplKind, sel, fields);
+    setSpec(built);
+    setActiveTab("preview");
+    setError(null);
+    const label = tmplKind === "combo"
+      ? `Template: ${tmplY} & ${tmplY2} by ${tmplX}`
+      : `Template: ${tmplKind} — ${tmplY} by ${tmplX}`;
+    setHistory(h => [{ id: uid(), label, spec: built }, ...h].slice(0, 20));
+  };
+
+  const applyJsonEdits = () => {
+    try {
+      const parsed = JSON.parse(jsonText);
+      setSpec(parsed);
+      setJsonError(null);
+    } catch (e) {
+      setJsonError("Invalid JSON: " + e.message);
+    }
+  };
+
+  const formatJsonEdits = () => {
+    try {
+      const parsed = JSON.parse(jsonText);
+      setJsonText(JSON.stringify(parsed, null, 2));
+      setJsonError(null);
+    } catch (e) {
+      setJsonError("Invalid JSON: " + e.message);
+    }
+  };
+
+  const copyJson = () => {
+    if (!spec) return;
+    navigator.clipboard.writeText(JSON.stringify(spec, null, 2));
+  };
+
+  const downloadJson = () => {
+    if (!spec) return;
+    const blob = new Blob([JSON.stringify(spec, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "deneb-spec.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const lint = spec ? lintSpec(spec) : [];
+
+  return (
+    <React.Fragment>
+      <div className="topbar">
+        <div className="brand">
+          <a href="index.html" className="btn small ghost" style={{ marginRight: 4 }} title="Back to Power BI Studio">&larr; Studio</a>
+          <span className="dot" /> Deneb Spec Studio <small>{specLang === "vega" ? "Vega" : "Vega-Lite"} JSON generator for Power BI Deneb</small></div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="btn small" onClick={loadSample}>Load sample</button>
+          <button className="btn small" onClick={() => setSettingsOpen(true)}>Settings</button>
+        </div>
+      </div>
+
+      <div className="layout">
+        <div className="col-left">
+          <div className="section-title">Spec language</div>
+          <div className="chart-hints" style={{ marginBottom: 4 }}>
+            <button className={"chip" + (specLang === "vega-lite" ? " active" : "")} onClick={() => setSpecLang("vega-lite")}>Vega-Lite</button>
+            <button className={"chip" + (specLang === "vega" ? " active" : "")} onClick={() => setSpecLang("vega")}>Vega</button>
+          </div>
+
+          <div className="section-title">Data fields</div>
+          {fields.map(f => (
+            <FieldRow
+              key={f.id}
+              field={f}
+              onChange={next => updateField(f.id, next)}
+              onRemove={() => removeField(f.id)}
+            />
+          ))}
+          <button className="btn small ghost" onClick={addField}>+ Add field</button>
+
+          <div className="section-title">Build without AI</div>
+          {specLang === "vega" ? (
+            <div className="empty-state" style={{ padding: "10px 4px", textAlign: "left", fontSize: 12.5 }}>
+              The no-AI template builder only produces Vega-Lite. Switch <b>Spec language</b> above to Vega-Lite to use it,
+              or use AI generation / the editable JSON tab for Vega.
+            </div>
+          ) : (
+            <React.Fragment>
+              <div className="tmpl-group">
+                <label>Chart type</label>
+                <select value={tmplKind} onChange={e => setTmplKind(e.target.value)}>
+                  <option value="bar">Bar</option>
+                  <option value="line">Line</option>
+                  <option value="area">Area</option>
+                  <option value="scatter">Scatter</option>
+                  <option value="combo">Combo / dual-axis</option>
+                </select>
+              </div>
+              <div className="tmpl-row">
+                <div className="tmpl-group">
+                  <label>X field</label>
+                  <select value={tmplX} onChange={e => setTmplX(e.target.value)}>
+                    <option value="">— select —</option>
+                    {fields.map(f => <option key={f.id} value={f.name}>{f.name}</option>)}
+                  </select>
+                </div>
+                <div className="tmpl-group">
+                  <label>{tmplKind === "combo" ? "Y field (1)" : "Y field"}</label>
+                  <select value={tmplY} onChange={e => setTmplY(e.target.value)}>
+                    <option value="">— select —</option>
+                    {fields.map(f => <option key={f.id} value={f.name}>{f.name}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="tmpl-group">
+                <label>Color (optional)</label>
+                <select value={tmplColor} onChange={e => setTmplColor(e.target.value)}>
+                  <option value="">— none —</option>
+                  {fields.map(f => <option key={f.id} value={f.name}>{f.name}</option>)}
+                </select>
+              </div>
+              {tmplKind === "combo" && (
+                <React.Fragment>
+                  <div className="tmpl-group">
+                    <label>Y field (2)</label>
+                    <select value={tmplY2} onChange={e => setTmplY2(e.target.value)}>
+                      <option value="">— select —</option>
+                      {fields.map(f => <option key={f.id} value={f.name}>{f.name}</option>)}
+                    </select>
+                  </div>
+                  <div className="tmpl-row">
+                    <div className="tmpl-group">
+                      <label>Mark 1</label>
+                      <select value={tmplMark1} onChange={e => setTmplMark1(e.target.value)}>
+                        <option value="bar">bar</option>
+                        <option value="line">line</option>
+                        <option value="area">area</option>
+                      </select>
+                    </div>
+                    <div className="tmpl-group">
+                      <label>Mark 2</label>
+                      <select value={tmplMark2} onChange={e => setTmplMark2(e.target.value)}>
+                        <option value="line">line</option>
+                        <option value="bar">bar</option>
+                        <option value="area">area</option>
+                      </select>
+                    </div>
+                  </div>
+                </React.Fragment>
+              )}
+              <button
+                className="btn small"
+                disabled={!tmplX || !tmplY || (tmplKind === "combo" && !tmplY2)}
+                onClick={handleBuildTemplate}
+              >Build spec (no AI)</button>
+            </React.Fragment>
+          )}
+
+          <div className="section-title">Chart type hint (for AI)</div>
+          <div className="chart-hints">
+            {CHART_HINTS.map(h => (
+              <button
+                key={h.id}
+                className={"chip" + (chartHint === h.id ? " active" : "")}
+                onClick={() => setChartHint(h.id)}
+              >{h.label}</button>
+            ))}
+          </div>
+
+          {history.length > 0 && (
+            <React.Fragment>
+              <div className="section-title">History</div>
+              {history.map(h => (
+                <div key={h.id} className="history-item" onClick={() => { setSpec(h.spec); setActiveTab("preview"); }}>
+                  <span className="h-title">{h.label}</span>
+                </div>
+              ))}
+            </React.Fragment>
+          )}
+        </div>
+
+        <div className="col-right">
+          <div className="prompt-bar">
+            {attachedImage && (
+              <div className="attachment-chip">
+                <img src={attachedImage.dataUrl} alt={attachedImage.name} />
+                <span>{attachedImage.name}</span>
+                <button onClick={() => setAttachedImage(null)} title="Remove attachment">✕</button>
+              </div>
+            )}
+            <div className="prompt-row">
+              <input
+                type="file"
+                accept="image/*"
+                ref={fileInputRef}
+                style={{ display: "none" }}
+                onChange={e => { if (e.target.files[0]) handleImageSelect(e.target.files[0]); e.target.value = ""; }}
+              />
+              <button
+                className={"attach-btn" + (attachedImage ? " active" : "")}
+                onClick={() => fileInputRef.current.click()}
+                title="Attach a reference image (e.g. a design mockup) — ask to match it"
+                type="button"
+              >📎</button>
+              <textarea
+                value={prompt}
+                onChange={e => setPrompt(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleGenerate(); }}
+                placeholder={attachedImage
+                  ? "Optional: add notes, e.g. \"like this design but as a line chart\" (Ctrl/Cmd+Enter)"
+                  : spec
+                    ? "Describe a change, e.g. \"sort bars descending and add data labels\" (Ctrl/Cmd+Enter)"
+                    : "Describe the chart, e.g. \"Bar chart of SalesAmount by Region, colored by Category, sorted descending\" (Ctrl/Cmd+Enter)"}
+              />
+              <div className="prompt-actions">
+                <button className="btn primary" disabled={loading || (!prompt.trim() && !attachedImage)} onClick={handleGenerate}>
+                  {loading ? "Working…" : spec ? "Update spec" : "Generate"}
+                </button>
+                {spec && <button className="btn small ghost" onClick={handleReset}>Start over</button>}
+              </div>
+            </div>
+            {(loading || error) && (
+              <div className={"status-line" + (error ? " error" : "")}>
+                {loading && <span className="spinner" />}
+                {loading ? "Calling " + model + "…" : error}
+              </div>
+            )}
+          </div>
+
+          <div className="tabs">
+            <div className={"tab" + (activeTab === "preview" ? " active" : "")} onClick={() => setActiveTab("preview")}>Preview</div>
+            <div className={"tab" + (activeTab === "json" ? " active" : "")} onClick={() => setActiveTab("json")}>JSON</div>
+            {spec && (
+              <div className="tab-actions">
+                <button className="btn small" onClick={copyJson}>Copy</button>
+                <button className="btn small" onClick={downloadJson}>Download</button>
+              </div>
+            )}
+          </div>
+
+          <div className="content-area">
+            {!spec && (
+              <div className="empty-state">
+                No spec yet. Define your fields on the left, describe the chart you want above, and click <code>Generate</code>.<br />
+                Or click <code>Load sample</code> to see a working example.
+              </div>
+            )}
+            {spec && activeTab === "preview" && <PreviewPane spec={spec} fields={fields} />}
+            {spec && activeTab === "json" && (
+              <React.Fragment>
+                <textarea
+                  className="json-editor"
+                  value={jsonText}
+                  spellCheck={false}
+                  onChange={e => { setJsonText(e.target.value); setJsonError(null); }}
+                  onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) applyJsonEdits(); }}
+                />
+                <div className="json-editor-actions">
+                  <button className="btn small primary" onClick={applyJsonEdits}>Apply edits</button>
+                  <button className="btn small ghost" onClick={formatJsonEdits}>Format</button>
+                  <span style={{ fontSize: 12, color: "var(--text-dim)" }}>Edit JSON directly, then Apply to update the preview (Ctrl/Cmd+Enter)</span>
+                  {jsonError && <span className="status-line error">{jsonError}</span>}
+                </div>
+                <div className="lint-panel">
+                  {lint.map((it, i) => (
+                    <div key={i} className={"lint-item " + it.level}>
+                      <span>{it.level === "ok" ? "✓" : it.level === "warn" ? "⚠" : "✕"}</span>
+                      <span>{it.msg}</span>
+                    </div>
+                  ))}
+                </div>
+              </React.Fragment>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {settingsOpen && (
+        <SettingsModal apiKey={apiKey} model={model} onSave={saveSettings} onClose={() => setSettingsOpen(false)} />
+      )}
+    </React.Fragment>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+<script>
+(function () {
+  var src = document.getElementById("app-source").textContent;
+  var out = Babel.transform(src, { presets: [["react", { runtime: "classic" }]] }).code;
+  (0, eval)(out);
+})();
+</script>
+</body>
+</html>

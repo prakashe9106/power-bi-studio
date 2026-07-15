@@ -1,0 +1,74 @@
+/* Shared shell theme for Power BI Studio module pages.
+   Palette matches deneb-studio.html so navigating between modules feels seamless. */
+:root {
+  --bg: #0f1115;
+  --panel: #171a21;
+  --panel-2: #1e222b;
+  --border: #2a2f3a;
+  --text: #e4e6eb;
+  --text-dim: #9aa1ad;
+  --accent: #6ea8fe;
+  --accent-2: #58c48b;
+  --danger: #ef6461;
+  --warn: #e2b93b;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); }
+a { color: inherit; }
+::selection { background: rgba(110,168,254,0.3); }
+
+.shell { height: 100%; display: flex; }
+
+.shell-sidebar { width: 240px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; transition: width .15s ease; }
+.shell-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14.5px; padding: 16px 18px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.shell-brand .dot { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); flex-shrink: 0; }
+.shell-brand .brand-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shell-collapse-btn { background: transparent; border: 1px solid var(--border); color: var(--text-dim); border-radius: 6px; width: 22px; height: 22px; flex-shrink: 0; font-size: 12px; line-height: 1; cursor: pointer; padding: 0; }
+.shell-collapse-btn:hover { border-color: var(--accent); color: var(--text); }
+.shell-nav { padding: 8px; display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.shell-nav-group-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); font-weight: 600; padding: 12px 10px 4px; white-space: nowrap; }
+.shell-nav-group-label:first-child { padding-top: 8px; }
+.shell-nav a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 6px; color: var(--text-dim); text-decoration: none; font-size: 12.8px; white-space: nowrap; }
+.shell-nav a:hover { background: var(--panel-2); color: var(--text); }
+.shell-nav a.active { background: rgba(110,168,254,0.1); color: var(--accent); font-weight: 600; }
+.shell-nav .nav-icon { width: 18px; text-align: center; flex-shrink: 0; font-size: 13px; }
+
+.shell-sidebar.collapsed { width: 60px; }
+.shell-sidebar.collapsed .shell-brand { padding: 16px 0; justify-content: center; }
+.shell-sidebar.collapsed .brand-label { display: none; }
+.shell-sidebar.collapsed .shell-collapse-btn { position: static; }
+.shell-sidebar.collapsed .shell-brand .dot { display: none; }
+.shell-sidebar.collapsed .shell-nav-group-label { display: none; }
+.shell-sidebar.collapsed .shell-nav a { justify-content: center; padding: 9px 0; }
+.shell-sidebar.collapsed .shell-nav .nav-label { display: none; }
+
+.shell-main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-y: auto; }
+.shell-header { padding: 22px 30px; border-bottom: 1px solid var(--border); background: var(--panel); flex-shrink: 0; }
+.shell-header h1 { margin: 0 0 6px; font-size: 21px; }
+.shell-header p { margin: 0; color: var(--text-dim); font-size: 13.5px; max-width: 760px; line-height: 1.55; }
+.shell-body { flex: 1; padding: 28px 30px; }
+
+.badge-soon { display: inline-block; padding: 3px 9px; border-radius: 999px; background: rgba(226,185,59,0.12); color: var(--warn); font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 12px; }
+.badge-live { display: inline-block; padding: 3px 9px; border-radius: 999px; background: rgba(88,196,139,0.12); color: var(--accent-2); font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 12px; }
+
+.feature-list { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
+.feature-list li { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+.feature-list li::before { content: "\2022"; color: var(--accent); font-weight: 700; margin-top: -1px; }
+
+.placeholder-card { border: 1px dashed var(--border); border-radius: 12px; padding: 44px 30px; text-align: center; color: var(--text-dim); margin-top: 22px; max-width: 640px; }
+.placeholder-card .ph-icon { font-size: 26px; margin-bottom: 10px; }
+.placeholder-card p { font-size: 13px; line-height: 1.6; margin: 4px 0 0; }
+
+.quick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 20px; }
+.quick-card { display: flex; flex-direction: column; gap: 8px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; text-decoration: none; color: var(--text); transition: border-color .15s, transform .1s; }
+.quick-card:hover { border-color: var(--accent); }
+.quick-card .qc-icon { font-size: 20px; }
+.quick-card .qc-title { font-size: 13.5px; font-weight: 600; }
+.quick-card .qc-desc { font-size: 12px; color: var(--text-dim); line-height: 1.45; }
+
+.btn { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 12px; font-size: 13px; transition: border-color .15s; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: #08111f; border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
