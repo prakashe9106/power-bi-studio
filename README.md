@@ -120,6 +120,43 @@ Note: on Google's free tier, prompts and outputs may be used to improve their pr
 - Colors default to Vega color `scheme`s rather than hardcoded hex so charts stay legible across Power BI report themes.
 - The **JSON** tab's checklist flags common issues (missing `$schema`, missing `dataset` binding, fixed pixel sizing) before you paste into Deneb.
 
+## Hosting & deployment
+
+This app is pure static HTML/CSS/JS, so hosting it is just "put the files somewhere that serves static content." It's currently deployed to GitHub Pages.
+
+- **Repo:** https://github.com/prakashe9106/power-bi-studio
+- **Live site:** https://prakashe9106.github.io/power-bi-studio/
+- **Branch:** `main`, published via GitHub Pages → Settings → Pages → Source: Deploy from branch → `main` / `(root)`.
+
+### What hosting does and doesn't change
+
+Hosting makes every AI-only feature (Deneb Studio, Dataset Analyzer's file-upload path, and most of DAX Studio — Generate/Explain/Optimize/Fix Error/Format/Checklist/Dependencies/Understand) usable from any device, anywhere: no local server, no `file://`, no install.
+
+It does **not** change anything about the "Load from Power BI Desktop" live-connection features (DAX Studio's Result tab and **+ Add table/column/measure** pickers, Dataset Analyzer's PBIX import). Those talk to `pbix-bridge.ps1` on `localhost:51120`, which only exists on whatever machine is running Power BI Desktop — true whether you open the app via `file://`, a local server, or a hosted URL. Those features only work when you're on that machine with the bridge running; everywhere else they show the same "can't reach the local bridge" message with setup instructions.
+
+### One-time setup (already done for this deployment; here's how to repeat it elsewhere)
+
+1. `git init`, then set a commit identity if none is configured globally: `git config user.name "..."` / `git config user.email "..."`.
+2. Create an empty **public** repo on GitHub (`github.com/new`) — don't initialize it with a README/gitignore/license, since the files already exist locally.
+3. `git remote add origin https://github.com/<user>/<repo>.git`
+4. Add an empty **`.nojekyll`** file at the repo root. GitHub Pages runs Jekyll processing by default, which can interfere with a plain static site that doesn't use Jekyll templating — `.nojekyll` disables it.
+5. `git add -A && git commit -m "..."`, then `git push -u origin main`. The push authenticates via **Git Credential Manager** (bundled with Git for Windows), which pops up a normal browser-based GitHub login — no `gh` CLI, personal access token, or SSH key needed.
+6. In the repo's **Settings → Pages**, set **Source: Deploy from a branch**, **Branch: `main` / `(root)`**, **Save**. GitHub builds and publishes automatically (30–60 seconds), and redeploys the same way on every future push to `main`.
+
+### Publishing future changes
+
+```powershell
+git add -A
+git commit -m "describe the change"
+git push
+```
+
+GitHub Pages redeploys automatically within about a minute — no other steps.
+
+### Why every link is a relative path
+
+Every link/asset reference in the app is relative (`href="dax-studio.html"`, `href="shared/shell.css"`, etc.), never root-relative (`/shared/...`). This is required for GitHub Pages project sites, which serve from a subpath (`https://<user>.github.io/<repo>/`) rather than the domain root — preserve this convention if the repo is ever renamed or moved to a different static host.
+
 ## Files
 
 - `index.html` — AI Workspace hub (nav shell + quick actions), plain JS, no CDN dependency.
